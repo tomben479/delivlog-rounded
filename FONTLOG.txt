@@ -1,0 +1,29 @@
+伴旅圓體 / Delivlog Rounded S2T FONTLOG
+========================================
+
+Version 1.0.0 - 2026-07-29
+--------------------------
+
+- 正式字型家族命名為繁中「伴旅圓體」、簡中本地化「伴旅圆体」與英文「Delivlog Rounded」。
+- 對外只發布一套「伴旅圓體」，預設同時轉換台灣正體字形與台灣常用詞，避免使用者選錯版本。
+- 固定 jf open 粉圓 2.1 與 OpenCC 來源提交及 SHA-256。
+- 重寫完整、可重現的 FontTools 建置流程。
+- 修正 identity 詞組輸出受 cmap 污染的問題，例如「倒霉、恒生、虱目魚」。
+- 納入 OpenCC 生成的區域詞彙保護規則，修正「傅立葉、泡麵、吉里巴斯」等台灣用語。
+- 納入 TWPhrases 的簡體反向來源，支援「軟體、影片、滑鼠、記憶體、硬碟」。
+- 以兩階段 contextual GSUB 重現 OpenCC 的分詞、通用繁體、台灣字形與台灣用語轉換鏈，不再以 Ligature substitution 壓縮整個詞組。
+- 保留 49,487 條第一階段詞組，並以零寬透明 glyph 保護分詞邊界，避免區域用語跨段誤轉。
+- 等長詞組逐字保留來源 cluster；增字共享相鄰來源索引，減字保留零寬來源占位。
+- 對粉圓缺少 OpenCC 中間字形的少數詞組及字元增加受保護的延後展開流程。
+- 新增 `trad` 標準功能、`hani` script 與 `ZHS`／`ZHT` language system，同時保留剪映所需 `liga` 入口。
+- 字圖總數降至約 17,900，距 TrueType 65,535 上限保留超過 47,000 個 glyph。
+- 新增 87 條台灣語意覆寫，修正「不分區、法律程序、回呼、參數、處理程序、權限、網路卡、映像、奔馳／賓士」等過度轉換，並讓「擴展、歷史進程、全局、鏡像」回到保守的一般語意。
+- 新增 40 組具分類與理由的正反語境案例；HarfBuzz 對全部官方詞庫、人工覆寫與單字規則分別走 `liga`／`trad`，共執行 104,938 組逐 glyph、逐 cluster 回歸。
+- 完成 10,000 組無跳過的固定種子凍結規則 fuzz，另以同提交 OpenCC 獨立比對並分開列帳刻意語意差異。
+- macOS CoreText 驗證來源 cluster、原粉圓一致的建議斷行、台灣用語與 glyph 65535 防護。
+- 新增 Linux、macOS、Windows CI，並在 macOS 執行原生 CoreText 測試。
+- 新增 OTS 與 FontBakery 發布閘門；修正 Mac name records、xAvgCharWidth、NBSP、spacing accents 與 smart dropout。
+- 修正 CoreText 對空 MultipleSubst sequence 產生 glyph 65535 的跨引擎相容性問題。
+- 人工相容報告採乾淨待驗模板；只有綁定最終字型雜湊與目前版本的證據
+  才能解鎖 Release Candidate，歷史測試不納入公開發布判定。
+- 補齊 OFL、Apache 2.0、第三方來源與保留名稱說明。

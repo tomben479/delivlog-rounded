@@ -1,0 +1,562 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>伴旅圓體 Chromium shaping gate</title>
+  <style>
+    @font-face {
+      font-family: "Huninn Base";
+      src: url("../sources/jf-openhuninn-2.1.ttf") format("truetype");
+    }
+    @font-face {
+      font-family: "Delivlog Liga";
+      src: url("../dist/DelivlogRoundedS2T-Regular.ttf") format("truetype");
+      font-feature-settings: "liga" 1, "trad" 0;
+    }
+    @font-face {
+      font-family: "Delivlog Trad";
+      src: url("../dist/DelivlogRoundedS2T-Regular.ttf") format("truetype");
+      font-feature-settings: "liga" 0, "trad" 1;
+    }
+    @font-face {
+      font-family: "Delivlog Off";
+      src: url("../dist/DelivlogRoundedS2T-Regular.ttf") format("truetype");
+      font-feature-settings: "liga" 0, "trad" 0;
+    }
+    :root {
+      color-scheme: dark;
+      font-family: system-ui, sans-serif;
+      background: #11151c;
+      color: #f5f7fa;
+    }
+    body {
+      margin: 0 auto;
+      max-width: 1120px;
+      padding: 32px;
+    }
+    h1 {
+      margin: 0 0 8px;
+      font-size: 30px;
+    }
+    .lede {
+      color: #aeb8c6;
+      margin: 0 0 24px;
+    }
+    #summary {
+      border: 1px solid #334155;
+      border-radius: 12px;
+      padding: 16px;
+      background: #18202b;
+      margin-bottom: 24px;
+      white-space: pre-wrap;
+    }
+    #summary.pass {
+      border-color: #1f9d68;
+      background: #10281f;
+    }
+    #summary.fail {
+      border-color: #dc4c64;
+      background: #32151b;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      background: #18202b;
+      border-radius: 12px;
+      overflow: hidden;
+    }
+    th, td {
+      border-bottom: 1px solid #2b3645;
+      padding: 12px;
+      text-align: left;
+      vertical-align: top;
+    }
+    th {
+      color: #aeb8c6;
+      font-size: 13px;
+      letter-spacing: .04em;
+      text-transform: uppercase;
+    }
+    .sample {
+      font-size: 30px;
+      line-height: 1.35;
+      word-break: break-all;
+    }
+    .pass-mark { color: #57d39b; }
+    .fail-mark { color: #ff758c; }
+    #report {
+      margin-top: 24px;
+      max-height: 280px;
+      overflow: auto;
+      padding: 16px;
+      border: 1px solid #334155;
+      border-radius: 12px;
+      background: #0d1117;
+      color: #aeb8c6;
+      font: 12px/1.5 ui-monospace, monospace;
+      white-space: pre-wrap;
+    }
+    .layout-probe {
+      position: fixed;
+      left: -10000px;
+      top: 0;
+      width: 360px;
+      font-size: 48px;
+      line-height: 1.25;
+      word-break: break-all;
+      white-space: normal;
+    }
+    .measure-probe {
+      position: fixed;
+      left: -10000px;
+      top: 0;
+      font-size: 48px;
+      line-height: 1.25;
+      white-space: nowrap;
+    }
+  </style>
+</head>
+<body>
+  <h1>伴旅圓體 Chromium shaping gate</h1>
+  <p class="lede">
+    同一瀏覽器內逐像素比較簡體輸入的 GSUB 結果與粉圓繁體目標，
+    並檢查逐字 Range 與換行。
+  </p>
+  <div id="summary">正在載入正式字型並執行測試…</div>
+  <table>
+    <thead>
+      <tr>
+        <th>字體</th>
+        <th>功能</th>
+        <th>簡體輸入 → 瀏覽器顯示</th>
+        <th>目標繁體</th>
+        <th>結果</th>
+      </tr>
+    </thead>
+    <tbody id="results"></tbody>
+  </table>
+  <pre id="report" aria-label="JSON report"></pre>
+  <div id="probe" class="layout-probe" aria-hidden="true"></div>
+  <span id="measure" class="measure-probe" aria-hidden="true"></span>
+  <script>
+    "use strict";
+
+    const CASES = [
+      {
+        source: "太后的头发很干燥，窗口杯盏仅作参考。",
+        expected: "太后的頭髮很乾燥，窗口杯盞僅作參考。"
+      },
+      {
+        source: "软件和视频",
+        expected: "軟體和影片"
+      },
+      {
+        source: "全国不分区代表",
+        expected: "全國不分區代表"
+      },
+      {
+        source: "系统进程管理",
+        expected: "系統處理程序管理"
+      },
+      {
+        source: "镜像对称",
+        expected: "鏡像對稱"
+      },
+      {
+        source: "系统镜像",
+        expected: "系統映像"
+      },
+      {
+        source: "激活智能手机账户",
+        expected: "啟用智慧型手機帳戶"
+      },
+      {
+        source: "抽动秽语综合征",
+        expected: "妥瑞氏症"
+      }
+    ];
+    const FEATURES = ["Liga", "Trad"];
+    const FONT_SIZE = 64;
+    const CANVAS_WIDTH = 2048;
+    const CANVAS_HEIGHT = 180;
+
+    function fontFamily(feature) {
+      return `Delivlog ${feature}`;
+    }
+
+    async function loadFonts() {
+      const families = [
+        "Huninn Base",
+        "Delivlog Liga",
+        "Delivlog Trad",
+        "Delivlog Off"
+      ];
+      await Promise.all(
+        families.map((family) => document.fonts.load(`${FONT_SIZE}px "${family}"`))
+      );
+      await document.fonts.ready;
+      return Object.fromEntries(
+        families.map((family) => [
+          family,
+          document.fonts.check(`${FONT_SIZE}px "${family}"`)
+        ])
+      );
+    }
+
+    function arrayBufferToBase64(buffer) {
+      const bytes = new Uint8Array(buffer);
+      const chunks = [];
+      const chunkSize = 0x8000;
+      for (let offset = 0; offset < bytes.length; offset += chunkSize) {
+        chunks.push(
+          String.fromCharCode(...bytes.subarray(offset, offset + chunkSize))
+        );
+      }
+      return btoa(chunks.join(""));
+    }
+
+    async function loadFontData() {
+      const paths = {
+        base: "../sources/jf-openhuninn-2.1.ttf",
+        font: "../dist/DelivlogRoundedS2T-Regular.ttf"
+      };
+      const entries = await Promise.all(
+        Object.entries(paths).map(async ([key, path]) => {
+          const response = await fetch(path);
+          if (!response.ok) {
+            throw new Error(`font fetch failed: ${path} (${response.status})`);
+          }
+          return [key, arrayBufferToBase64(await response.arrayBuffer())];
+        })
+      );
+      return Object.fromEntries(entries);
+    }
+
+    function escapeXml(text) {
+      return text
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;");
+    }
+
+    async function rasterizeBatch(fontBase64, texts, feature) {
+      const featureSettings = feature === "Trad"
+        ? "'liga' 0, 'trad' 1"
+        : feature === "Off"
+          ? "'liga' 0, 'trad' 0"
+          : "'liga' 1, 'trad' 0";
+      const height = CANVAS_HEIGHT * texts.length;
+      const textNodes = texts.map((text, index) =>
+        `<text x="16" y="${(index * CANVAS_HEIGHT) + 112}" fill="#000000">`
+        + `${escapeXml(text)}</text>`
+      ).join("");
+      const svg = `
+        <svg xmlns="http://www.w3.org/2000/svg"
+             width="${CANVAS_WIDTH}" height="${height}">
+          <style>
+            @font-face {
+              font-family: EmbeddedFont;
+              src: url("data:font/ttf;base64,${fontBase64}")
+                   format("truetype");
+            }
+            text {
+              font-family: EmbeddedFont;
+              font-size: ${FONT_SIZE}px;
+              font-feature-settings: ${featureSettings};
+              text-rendering: geometricPrecision;
+            }
+          </style>
+          <rect width="100%" height="100%" fill="#ffffff"/>
+          ${textNodes}
+        </svg>
+      `;
+      const image = new Image();
+      const svgUrl = URL.createObjectURL(
+        new Blob([svg], { type: "image/svg+xml" })
+      );
+      try {
+        await new Promise((resolve, reject) => {
+          image.onload = resolve;
+          image.onerror = () => reject(new Error("SVG rasterization failed"));
+          image.src = svgUrl;
+        });
+        const canvas = document.createElement("canvas");
+        canvas.width = CANVAS_WIDTH;
+        canvas.height = height;
+        const context = canvas.getContext("2d", { willReadFrequently: true });
+        context.drawImage(image, 0, 0);
+        return {
+          pixels: context.getImageData(
+            0, 0, CANVAS_WIDTH, height
+          ).data
+        };
+      } finally {
+        URL.revokeObjectURL(svgUrl);
+      }
+    }
+
+    function rasterSlice(batch, index) {
+      const stride = CANVAS_WIDTH * CANVAS_HEIGHT * 4;
+      return batch.pixels.slice(index * stride, (index + 1) * stride);
+    }
+
+    function comparePixels(left, right) {
+      if (left.length !== right.length) {
+        throw new Error("canvas sizes differ");
+      }
+      let foregroundPixels = 0;
+      let differentForegroundPixels = 0;
+      let absoluteDifference = 0;
+      let maximumChannelDifference = 0;
+      for (let index = 0; index < left.length; index += 4) {
+        const leftForeground =
+          left[index] < 250 || left[index + 1] < 250 || left[index + 2] < 250;
+        const rightForeground =
+          right[index] < 250 || right[index + 1] < 250 || right[index + 2] < 250;
+        if (!leftForeground && !rightForeground) continue;
+        foregroundPixels += 1;
+        let pixelDifferent = false;
+        for (let channel = 0; channel < 3; channel += 1) {
+          const difference = Math.abs(
+            left[index + channel] - right[index + channel]
+          );
+          absoluteDifference += difference;
+          maximumChannelDifference = Math.max(
+            maximumChannelDifference,
+            difference
+          );
+          if (difference > 2) pixelDifferent = true;
+        }
+        if (pixelDifferent) differentForegroundPixels += 1;
+      }
+      const normalization = Math.max(foregroundPixels * 3 * 255, 1);
+      return {
+        foreground_pixels: foregroundPixels,
+        different_foreground_pixels: differentForegroundPixels,
+        different_foreground_ratio:
+          differentForegroundPixels / Math.max(foregroundPixels, 1),
+        normalized_absolute_difference:
+          absoluteDifference / normalization,
+        similarity: 1 - (absoluteDifference / normalization),
+        maximum_channel_difference: maximumChannelDifference
+      };
+    }
+
+    function codeUnitOffsets(text) {
+      const offsets = [];
+      let offset = 0;
+      for (const character of text) {
+        const next = offset + character.length;
+        offsets.push([offset, next]);
+        offset = next;
+      }
+      return offsets;
+    }
+
+    function layoutMetrics(family, text) {
+      const probe = document.getElementById("probe");
+      probe.style.fontFamily = `"${family}"`;
+      probe.textContent = text;
+      const node = probe.firstChild;
+      const rects = codeUnitOffsets(text).map(([start, end]) => {
+        const range = document.createRange();
+        range.setStart(node, start);
+        range.setEnd(node, end);
+        const rect = range.getBoundingClientRect();
+        return {
+          left: Math.round(rect.left * 1000) / 1000,
+          top: Math.round(rect.top * 1000) / 1000,
+          width: Math.round(rect.width * 1000) / 1000,
+          height: Math.round(rect.height * 1000) / 1000
+        };
+      });
+      const lineTops = [...new Set(rects.map((rect) => rect.top))];
+      const measure = document.getElementById("measure");
+      measure.style.fontFamily = `"${family}"`;
+      measure.textContent = text;
+      return {
+        rects,
+        lineCount: lineTops.length,
+        advanceWidth: measure.getBoundingClientRect().width
+      };
+    }
+
+    function addressableClusters(metrics, source, expected) {
+      const sourceLength = [...source].length;
+      const expectedLength = [...expected].length;
+      if (metrics.rects.length !== sourceLength) return false;
+      const finiteRects = metrics.rects.every((rect) =>
+        [rect.left, rect.top, rect.width, rect.height].every(Number.isFinite)
+        && rect.height > 0
+        && rect.width >= 0
+      );
+      if (!finiteRects) return false;
+      const ordered = metrics.rects.every((rect, index, rects) => {
+        if (index === 0) return true;
+        const previous = rects[index - 1];
+        return rect.top > previous.top
+          || (rect.top === previous.top && rect.left >= previous.left);
+      });
+      if (!ordered) return false;
+      const visibleRanges = metrics.rects.filter((rect) => rect.width > 0);
+      if (visibleRanges.length < Math.min(sourceLength, expectedLength)) {
+        return false;
+      }
+      if (sourceLength !== expectedLength) return true;
+      const positions = metrics.rects.map((rect) => `${rect.top}:${rect.left}`);
+      return new Set(positions).size === positions.length
+        && visibleRanges.length === sourceLength;
+    }
+
+    function appendRow(test) {
+      const row = document.createElement("tr");
+      const sourceClass = `sample ${fontFamily(test.feature)}`;
+      row.innerHTML = `
+        <td>伴旅圓體</td>
+        <td>${test.feature.toLowerCase()}</td>
+        <td><div class="${sourceClass}">${test.source}</div></td>
+        <td><div class="sample" style="font-family:'Huninn Base'">${test.expected}</div></td>
+        <td class="${test.passed ? "pass-mark" : "fail-mark"}">
+          ${test.passed ? "PASS" : "FAIL"}
+          <small>
+            similarity=${test.pixel_comparison.similarity.toFixed(6)}
+            Δw=${test.width_difference.toFixed(3)}
+            lines=${test.line_breaks_equal}
+            ranges=${test.clusters_addressable}
+          </small>
+        </td>
+      `;
+      row.querySelector(`.${test.feature}`).style.fontFamily =
+        `"${fontFamily(test.feature)}"`;
+      document.getElementById("results").appendChild(row);
+    }
+
+    async function run() {
+      const fonts = await loadFonts();
+      const fontData = await loadFontData();
+      const tests = [];
+      const expectedBatch = await rasterizeBatch(
+        fontData.base,
+        CASES.map((testCase) => testCase.expected),
+        "Off"
+      );
+      const actualBatches = {};
+      for (const feature of FEATURES) {
+        actualBatches[feature] = await rasterizeBatch(
+          fontData.font,
+          CASES.map((testCase) => testCase.source),
+          feature
+        );
+      }
+      for (const [caseIndex, testCase] of CASES.entries()) {
+        for (const feature of FEATURES) {
+          const family = fontFamily(feature);
+          const actualPixels = rasterSlice(
+            actualBatches[feature],
+            caseIndex
+          );
+          const expectedPixels = rasterSlice(expectedBatch, caseIndex);
+          const pixelComparison = comparePixels(
+            actualPixels,
+            expectedPixels
+          );
+          const actualLayout = layoutMetrics(family, testCase.source);
+          const expectedLayout = layoutMetrics("Huninn Base", testCase.expected);
+          const widthDifference = Math.abs(
+            actualLayout.advanceWidth - expectedLayout.advanceWidth
+          );
+          const result = {
+            feature,
+            source: testCase.source,
+            expected: testCase.expected,
+            pixel_comparison: pixelComparison,
+            actual_width: actualLayout.advanceWidth,
+            expected_width: expectedLayout.advanceWidth,
+            width_difference: widthDifference,
+            line_breaks_equal:
+              actualLayout.lineCount === expectedLayout.lineCount,
+            clusters_addressable: addressableClusters(
+              actualLayout,
+              testCase.source,
+              testCase.expected
+            )
+          };
+          result.passed = result.pixel_comparison.similarity >= 0.985
+            && result.width_difference < 0.5
+            && result.line_breaks_equal
+            && result.clusters_addressable;
+          tests.push(result);
+          appendRow(result);
+        }
+      }
+
+      const negativeSource = await rasterizeBatch(
+        fontData.font,
+        ["软件和视频"],
+        "Off"
+      );
+      const negativeTarget = await rasterizeBatch(
+        fontData.base,
+        ["軟體和影片"],
+        "Off"
+      );
+      const negativeComparison = comparePixels(
+        rasterSlice(negativeSource, 0),
+        rasterSlice(negativeTarget, 0)
+      );
+      const negativeControlPassed = negativeComparison.similarity < 0.95;
+      const status = Object.values(fonts).every(Boolean)
+        && tests.every((test) => test.passed)
+        && negativeControlPassed
+        ? "passed"
+        : "failed";
+      const report = {
+        schema_version: 1,
+        status,
+        engine: "Chromium",
+        user_agent: navigator.userAgent,
+        fonts,
+        tests: tests.length,
+        failures: tests.filter((test) => !test.passed).length,
+        thresholds: {
+          minimum_pixel_similarity: 0.985,
+          maximum_width_difference: 0.5,
+          maximum_negative_control_similarity: 0.95
+        },
+        negative_control: negativeComparison,
+        negative_control_passed: negativeControlPassed,
+        cases: tests
+      };
+      window.__fontReport = report;
+      document.getElementById("report").textContent =
+        JSON.stringify(report, null, 2);
+      const summary = document.getElementById("summary");
+      summary.className = status === "passed" ? "pass" : "fail";
+      summary.textContent = status === "passed"
+        ? `PASS — ${tests.length} 組逐像素、寬度、換行與 Range 檢查；功能關閉負控制亦通過。`
+        : `FAIL — ${tests.filter((test) => !test.passed).length} 組失敗；請查看表格與 JSON 報告。`;
+      document.title = `Chromium shaping gate: ${status.toUpperCase()}`;
+    }
+
+    run().catch((error) => {
+      const report = {
+        schema_version: 1,
+        status: "failed",
+        engine: "Chromium",
+        tests: 0,
+        failures: 1,
+        error: String(error),
+        stack: error && error.stack ? String(error.stack) : null
+      };
+      window.__fontReport = report;
+      document.getElementById("report").textContent =
+        JSON.stringify(report, null, 2);
+      const summary = document.getElementById("summary");
+      summary.className = "fail";
+      summary.textContent = `FAIL — ${report.error}`;
+      document.title = "Chromium shaping gate: ERROR";
+    });
+  </script>
+</body>
+</html>

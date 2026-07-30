@@ -1,0 +1,18 @@
+{
+  "jf_open_huninn": {
+    "version": "2.1",
+    "commit": "98d53b3dac1730889edf548359c326c53624fa80",
+    "url": "https://raw.githubusercontent.com/justfont/open-huninn-font/98d53b3dac1730889edf548359c326c53624fa80/font/jf-openhuninn-2.1.ttf",
+    "sha256": "9d5bf4932d31fe94c18cd8cfddc98bc1b14ce10f4e354c682179db290a99c825",
+    "output": "sources/jf-openhuninn-2.1.ttf"
+  },
+  "opencc": {
+    "commit": "fd8e6bfe1a73ada14e9e654b7df27b51c49f6ba2",
+    "repository": "https://github.com/BYVoid/OpenCC.git",
+    "version": "1.4.1.dev24+gfd8e6bfe"
+  },
+  "opencc_font_generator_method": {
+    "commit": "16c223f7bcaf9d4a9a8e8d5c8e7519931b0c1e5b",
+    "repository": "https://github.com/ayaka14732/OpenCCFontGenerator"
+  }
+}

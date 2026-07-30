@@ -1,0 +1,108 @@
+{
+  "schema_version": 2,
+  "status": "pending",
+  "date": "2026-07-29",
+  "release_candidate": "1.0.0",
+  "environment": null,
+  "installed_fonts": [],
+  "fixture": {
+    "file": "tests/capcut_s2t_fixture.srt",
+    "sha256": "077e366db77ae1b9b98b6d1521dfb7eadf0e190bed8be8b03309b81600ba0b52",
+    "workflow": "依發布檢查表，在目標應用程式中驗證最終鎖定字型。"
+  },
+  "checks": [
+    {
+      "id": "font-discovery",
+      "status": "pending",
+      "evidence": "待目前版本證據。"
+    },
+    {
+      "id": "taiwan-phrase-conversion",
+      "status": "pending",
+      "cases": {
+        "软件和视频": "軟體和影片",
+        "鼠标内存硬盘": "滑鼠記憶體硬碟"
+      }
+    },
+    {
+      "id": "context-and-wrap",
+      "status": "pending",
+      "input": "太后的头发很干燥，窗口杯盏仅作参考。",
+      "expected": "太后的頭髮很乾燥，窗口杯盞僅作參考。",
+      "expected_line_count": 2
+    },
+    {
+      "id": "video-export",
+      "status": "pending",
+      "evidence": "待目前版本證據。"
+    },
+    {
+      "id": "per-character-animation-export",
+      "status": "pending",
+      "evidence": "待目前版本證據。"
+    }
+  ],
+  "platform_matrix": [
+    {
+      "id": "macos-jianying",
+      "os": "macOS",
+      "application": "剪映",
+      "status": "pending",
+      "checks": {
+        "font-discovery": "pending",
+        "taiwan-phrase-conversion": "pending",
+        "context-and-wrap": "pending",
+        "video-export": "pending",
+        "per-character-animation-export": "pending"
+      },
+      "evidence_ids": []
+    },
+    {
+      "id": "macos-capcut",
+      "os": "macOS",
+      "application": "CapCut",
+      "status": "pending",
+      "checks": {
+        "font-discovery": "pending",
+        "taiwan-phrase-conversion": "pending",
+        "context-and-wrap": "pending",
+        "video-export": "pending",
+        "per-character-animation-export": "pending"
+      },
+      "evidence_ids": []
+    },
+    {
+      "id": "windows-jianying",
+      "os": "Windows",
+      "application": "剪映",
+      "status": "pending",
+      "checks": {
+        "font-discovery": "pending",
+        "taiwan-phrase-conversion": "pending",
+        "context-and-wrap": "pending",
+        "video-export": "pending",
+        "per-character-animation-export": "pending"
+      },
+      "evidence_ids": []
+    },
+    {
+      "id": "windows-capcut",
+      "os": "Windows",
+      "application": "CapCut",
+      "status": "pending",
+      "checks": {
+        "font-discovery": "pending",
+        "taiwan-phrase-conversion": "pending",
+        "context-and-wrap": "pending",
+        "video-export": "pending",
+        "per-character-animation-export": "pending"
+      },
+      "evidence_ids": []
+    }
+  ],
+  "versioned_visual_evidence": [],
+  "blockers": [
+    "最終鎖定字型尚待剪映／CapCut 目前版本人工確認。",
+    "macOS／Windows 的剪映與 CapCut 平台矩陣尚待補齊。"
+  ]
+}

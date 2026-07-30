@@ -1,0 +1,66 @@
+{
+  "schema_version": 1,
+  "fontbakery_version": "1.1.0",
+  "findings": {
+    "alt_caron": {
+      "status": "WARN",
+      "log_count": 4,
+      "sha256": "3d82d170ceffbad8fff9c9924a04a1e356013fc0983b2bcebd4c84cc7c21aa7f"
+    },
+    "case_mapping": {
+      "status": "FAIL",
+      "log_count": 1,
+      "sha256": "cd223882a49f4ee704bfc78f3b8241f09a0f3748b9bd103dd230633b0922385a"
+    },
+    "cjk_chws_feature": {
+      "status": "WARN",
+      "log_count": 2,
+      "sha256": "b5873ba8b12b8388c4dbf7c11f2e7ea11937161cf7bb5a7b2bf66eb70ae5cfad"
+    },
+    "contour_count": {
+      "status": "WARN",
+      "log_count": 1,
+      "sha256": "b77f72979455921f8c9019748621a865656bfb47f7853c0a0a2dbcda545feb21"
+    },
+    "file_size": {
+      "status": "WARN",
+      "log_count": 1,
+      "sha256": "5f58976c89356a4f159af3bb36041374b2667f9692bc828191a5166549c2a0eb"
+    },
+    "ligature_carets": {
+      "status": "WARN",
+      "log_count": 1,
+      "sha256": "100a8f61525747fdca7233dbe30a5f7af0de01a84c155eba45761330ff94f316"
+    },
+    "math_signs_width": {
+      "status": "WARN",
+      "log_count": 1,
+      "sha256": "70f66e3b6cff3a11408d4d6c2591aa93e09bdd88961d9a8068257e37c7fbed37"
+    },
+    "overlapping_path_segments": {
+      "status": "WARN",
+      "log_count": 1,
+      "sha256": "febbe212ce45e15ecbd2ebf6e4b30df9252953fe2d6ac91293b589609df0af8d"
+    },
+    "soft_hyphen": {
+      "status": "WARN",
+      "log_count": 1,
+      "sha256": "8ff751fac0eb9c789e5e2e3bf48440cb0a0a7a230eee7294dca927d7b39c950c"
+    },
+    "typoascender_exceeds_Agrave": {
+      "status": "WARN",
+      "log_count": 1,
+      "sha256": "18862a711f1d3864c0eb26c783438699a0e95c775d29778cd25951cc3aa84dde"
+    },
+    "unreachable_glyphs": {
+      "status": "WARN",
+      "log_count": 1,
+      "sha256": "ad1cedb2e982956d3de7cd78f85dbbfe95467ebd36c6cbdc9182057a107da7ca"
+    },
+    "valid_glyphnames": {
+      "status": "FAIL",
+      "log_count": 1,
+      "sha256": "7565df30bb60a212a561f979772bb33adfe72261a23786738e98999f4e71f7a7"
+    }
+  }
+}

@@ -1,0 +1,41 @@
+# variant	source	expected	category	rationale
+TWP	全国不分区代表	全國不分區代表	politics	政治選制的分區不是磁碟分割區
+TWP	磁盘分区	磁碟分割區	technology	儲存裝置 partition 採台灣科技用語
+TWP	这个地区分区治理	這個地區分區治理	general	行政地理語境保留分區
+TWP	正当法律程序	正當法律程序	law	法律語境的程序不是程式
+TWP	应用程序崩溃	應用程式崩潰	technology	軟體 application 採程式
+TWP	程序修宪	程序修憲	law	程序後接動作仍須避免程式化
+TWP	浏览器扩展	瀏覽器擴充功能	technology	瀏覽器 extension 採擴充功能
+TWP	扩展国际市场	擴展國際市場	general	一般擴展語境不改成擴充套件
+TWP	后台进程	背景處理程序	technology	作業系統 process 採處理程序
+TWP	系统进程管理	系統處理程序管理	technology	較長科技語境精準轉換 process
+TWP	历史进程	歷史進程	general	歷史進程不是軟體處理程序
+TWP	全局变量	全域變數	technology	global variable 採全域
+TWP	纵观全局	縱觀全局	general	一般全局不是全域性
+TWP	系统镜像	系統映像	technology	system image 採映像
+TWP	容器镜像	容器映像	technology	container image 採映像
+TWP	镜像对称	鏡像對稱	general	幾何鏡像保留鏡字
+TWP	奔驰汽车	賓士汽車	brand	品牌語境採台灣名稱
+TWP	骏马奔驰	駿馬奔馳	general	動詞奔馳不可改成品牌
+TWP	老挝万象	寮國永珍	geography	國名與首都採台灣名稱
+TWP	包罗万象	包羅萬象	general	成語萬象不可改成地名
+TWP	高级设置	進階設定	technology	介面 advanced settings 採進階
+TWP	高级官员	高級官員	general	一般等級語境保留高級
+TWP	低级语言	低階語言	technology	程式語言層級採低階
+TWP	低级错误	低級錯誤	general	一般程度語境保留低級
+TWP	呼出电话	撥出電話	telecom	電話 outgoing 採撥出
+TWP	大声呼出名字	大聲呼出名字	general	一般呼喊語境保留呼出
+TWP	智能障碍	智能障礙	medical	醫療語境不可改成智慧障礙
+TWP	智能手机	智慧型手機	technology	台灣產品名稱使用智慧型手機
+TWP	网络社区	網路社群	online	線上 community 採社群
+TWP	社区服务中心	社區服務中心	physical	實體社區不可改成社群
+TWP	变量声明	變數宣告	technology	declaration 採宣告
+TWP	发表声明	發表聲明	general	公開聲明不是程式宣告
+TWP	打开文件	開啟檔案	technology	軟體介面 open file 採開啟
+TWP	打开门	打開門	general	實體動作保留打開
+TWP	软件项目	軟體專案	technology	software project 採專案
+TWP	比赛项目	比賽項目	general	競賽項目不是專案
+TWP	激活账户	啟用帳戶	technology	帳戶 activation 採啟用與帳戶
+TWP	激活细胞	活化細胞	science	生物語境採活化
+TWP	任务调度	任務排程	technology	task scheduling 採排程
+TWP	调度车辆	調度車輛	transport	車輛調度不是工作排程

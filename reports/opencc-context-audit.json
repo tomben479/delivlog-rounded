@@ -1,0 +1,193 @@
+{
+  "inputs": {
+    "base_font": {
+      "path": "sources/jf-openhuninn-2.1.ttf",
+      "sha256": "9d5bf4932d31fe94c18cd8cfddc98bc1b14ce10f4e354c682179db290a99c825",
+      "size": 4911464
+    },
+    "build_lock": {
+      "path": "build.lock.json",
+      "sha256": "65130d2e046aba3a789bdfe3d1eb1de76a9b8ba120031c40bb11e91c2e4d99c1",
+      "size": 330
+    },
+    "fallback_characters": {
+      "path": "rules/TWP/fallback-characters.tsv",
+      "rules": 2620,
+      "sha256": "7fd2bf43f02c5a6f5bdd74ae41746f709d67c1717a67d49c729c8e3fcb757599",
+      "size": 21174
+    },
+    "font": {
+      "glyph_count": 17921,
+      "path": "dist/DelivlogRoundedS2T-Regular.ttf",
+      "sha256": "873c5ad765c00b16aa6c6a15c3b6594f7b80713bb06aa9e1bb95c74f3b7d4c1b",
+      "size": 6332940
+    },
+    "harness": {
+      "path": "scripts/audit_against_opencc.py",
+      "sha256": "4a663bca5567866830957aa0e39cbe742034e78c38b5ec04edb08de4facf9e68",
+      "size": 21297
+    },
+    "harness_dependencies": {
+      "test_fonts": {
+        "path": "scripts/test_fonts.py",
+        "sha256": "d6da708de79bc6c742aecb84ab85075bbd89ab7fbea22b7d7344a1e93c69c0ea",
+        "size": 22780
+      }
+    },
+    "regression_phrases": {
+      "path": "rules/TWP/regression-phrases.tsv",
+      "rules": 49731,
+      "sha256": "a647dc3a6651c88c28af3f4cced2c8aa42c0588aeeffaaa0fe0f9a7d0ad28da8",
+      "size": 1017337
+    },
+    "rules_provenance": {
+      "path": "rules/provenance.json",
+      "sha256": "7d13a4e7bbc9c1eea635d11013389c9095e7f9194d25e6908e413f4cdf014af6",
+      "size": 2039
+    },
+    "semantic_overrides": {
+      "path": "rules/TWP/overrides.tsv",
+      "rules": 87,
+      "sha256": "0098870da60c79e45272336b7e2c92bf6e5168e4566cf483f73cdd5ca16ca004",
+      "size": 2190
+    },
+    "sources_lock": {
+      "path": "sources.lock.json",
+      "sha256": "933ad699eba11a866928ed5d63d943a52a1829c5f8bb9881538c15560d4c7970",
+      "size": 723
+    }
+  },
+  "opencc": {
+    "actual_commit": "fd8e6bfe1a73ada14e9e654b7df27b51c49f6ba2",
+    "config": {
+      "path": "share/opencc/s2twp.json",
+      "sha256": "681dd1ff5f3a1efe93a6f56006ee7f58f767fa0366fd3a2ec6165c983e39415d",
+      "size": 1286
+    },
+    "executable": {
+      "path": "bin/opencc",
+      "sha256": "555d783e16c2522f699fa4797650331fee85fdcf97f18f01d9910cdf85f2b703",
+      "size": 193224
+    },
+    "expected_commit": "fd8e6bfe1a73ada14e9e654b7df27b51c49f6ba2",
+    "locked_version": "1.4.1.dev24+gfd8e6bfe",
+    "repository": "https://github.com/BYVoid/OpenCC.git",
+    "runtime_data": {
+      "CJK_Compatibility_Ideographs.ocd2": {
+        "path": "share/opencc/CJK_Compatibility_Ideographs.ocd2",
+        "sha256": "4b1faa6649012f524068ec18c0fb520ead343c11cbe0a8e4c8853ca61369d666",
+        "size": 13843
+      },
+      "STCharacters.ocd2": {
+        "path": "share/opencc/STCharacters.ocd2",
+        "sha256": "94639fe1d2bbeb3dcb4f29a297cda70ecfd26425b8a935f4b6bac0746c3987f2",
+        "size": 45879
+      },
+      "STPhrases.ocd2": {
+        "path": "share/opencc/STPhrases.ocd2",
+        "sha256": "7002ec99139acb3937199f31792ecb2a2736b4227b3811ac6ec68b6bfa7bafeb",
+        "size": 925960
+      },
+      "STPhrases_GeneratedFromRegionalPhrases.ocd2": {
+        "path": "share/opencc/STPhrases_GeneratedFromRegionalPhrases.ocd2",
+        "sha256": "a0d00a44bf36f008f1cca05e72e059d3c30e1c7b5baa9876efaa93b7707f7ae2",
+        "size": 17878
+      },
+      "TWPhrases.ocd2": {
+        "path": "share/opencc/TWPhrases.ocd2",
+        "sha256": "c25566842a8d43f3a137d716ff0b79fa10b929f9b2ed9a0c1246df0cf51c6632",
+        "size": 22385
+      },
+      "TWVariants.ocd2": {
+        "path": "share/opencc/TWVariants.ocd2",
+        "sha256": "396a1ce8165f8262c7f526ce36395761b9d890357a104589e01610c12312a487",
+        "size": 4625
+      },
+      "TWVariantsPhrases.ocd2": {
+        "path": "share/opencc/TWVariantsPhrases.ocd2",
+        "sha256": "a9c356943779f1d9af8b38751fe9222a02dc211a56c83f83871cfc8558afe178",
+        "size": 4407
+      }
+    },
+    "runtime_libraries": {
+      "libopencc.1.4.1.dylib": {
+        "path": "lib/libopencc.1.4.1.dylib",
+        "sha256": "3e141630ccd83c03371097257a4a83239ddb3891125859be0a21dbdfa037959c",
+        "size": 1009216
+      }
+    },
+    "source_config": {
+      "path": "data/config/s2twp.json",
+      "sha256": "681dd1ff5f3a1efe93a6f56006ee7f58f767fa0366fd3a2ec6165c983e39415d",
+      "size": 1286
+    },
+    "source_describe": "ver.1.4.1-24-gfd8e6bf",
+    "source_dictionaries": {
+      "CJK_Compatibility_Ideographs.txt": {
+        "path": "data/dictionary/CJK_Compatibility_Ideographs.txt",
+        "sha256": "663cc10b7de7c7cee3ff9df1ee963977d6c26c00b23f8fe670fab481283ed4f9",
+        "size": 39074
+      },
+      "STCharacters.txt": {
+        "path": "data/dictionary/STCharacters.txt",
+        "sha256": "a0ca1601c70648cf48b33c3c6210ccbecc5c7eead4b4c3daf76587ba2c03582b",
+        "size": 36026
+      },
+      "STPhrases.txt": {
+        "path": "data/dictionary/STPhrases.txt",
+        "sha256": "3c5068770fd2357baa5fe3ac874732d4ae0f34677afbb297e22802c3801f8900",
+        "size": 1006656
+      },
+      "STPhrases_GeneratedFromRegionalPhrases.txt": {
+        "path": "build/data/STPhrases_GeneratedFromRegionalPhrases.txt",
+        "sha256": "2f930dcb336801d69565051dd267b1e8d29bcbe03b79a9cc8bdedc4b67709324",
+        "size": 13791
+      },
+      "TWPhrases.txt": {
+        "path": "data/dictionary/TWPhrases.txt",
+        "sha256": "2dfa121ee5d63318fbd0439dd2b49bbd54d10f9bb719753a678258f17f634ef3",
+        "size": 17787
+      },
+      "TWVariants.txt": {
+        "path": "data/dictionary/TWVariants.txt",
+        "sha256": "1413dc4de4884753ffd93a2b50463830931c78a27ad08885df46130f70603f74",
+        "size": 719
+      },
+      "TWVariantsPhrases.txt": {
+        "path": "data/dictionary/TWVariantsPhrases.txt",
+        "sha256": "36df033675a2e9152927fa8419f0732a061cb4909c5060f25a5cfc9b08ffff06",
+        "size": 1107
+      }
+    },
+    "source_worktree_clean": true,
+    "version": "1.4.1.dev24+gfd8e6bf"
+  },
+  "platform": {
+    "fonttools": "4.60.2",
+    "python": "3.12",
+    "uharfbuzz": "0.51.7"
+  },
+  "profile": "TWP",
+  "results": {
+    "TWP": {
+      "candidate_cases": 10079,
+      "checked_cases": 10000,
+      "duplicate_candidates": 60,
+      "excluded_semantic_override_candidates": 19,
+      "failures": 0,
+      "skipped_missing_glyphs": 0,
+      "target_checked_cases": 10000,
+      "unique_checked_inputs": 10000
+    }
+  },
+  "schema_version": 2,
+  "seed": 20260728,
+  "semantic_overrides": {
+    "failures": 0,
+    "font_matches_local_policy": 87,
+    "intentional_opencc_divergences": 74,
+    "opencc_baseline_aligned": 13,
+    "tested_rules": 87
+  },
+  "status": "passed"
+}

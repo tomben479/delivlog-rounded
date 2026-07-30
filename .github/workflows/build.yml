@@ -1,0 +1,124 @@
+name: Build and test fonts
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  PYTHONUTF8: "1"
+
+concurrency:
+  group: build-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements-dev.lock.txt
+      - run: python scripts/validate_release_tag.py
+      - run: >-
+          python -m pip install --require-hashes
+          -r requirements-dev.lock.txt
+      - run: python scripts/fetch_sources.py
+      - run: python scripts/reproducibility_gate.py
+      - run: python scripts/test_fonts.py
+      - run: python scripts/audit_frozen_context.py
+      - run: python scripts/run_opencc_gate.py
+      - run: >-
+          python scripts/run_browser_gate.py
+          --screenshot docs/assets/chromium-ci/browser-gate.png
+      - run: >-
+          python scripts/finalize_engine_report.py
+          --engine Chromium
+          --report reports/browser-report.json
+          --harness tests/browser_check.html
+      - run: python scripts/quality_gate.py
+      - run: python scripts/verify_manual_compatibility.py --validate-only
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: delivlog-rounded-s2t
+          path: |
+            dist/*.ttf
+            reports/*.json
+            docs/assets/chromium-ci/browser-gate.png
+
+  coretext:
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements.lock.txt
+      - run: >-
+          python -m pip install --require-hashes
+          -r requirements.lock.txt
+      - run: python scripts/fetch_sources.py
+      - run: python scripts/reproducibility_gate.py --single
+      - run: python scripts/test_fonts.py
+      - run: python scripts/audit_frozen_context.py
+      - run: xcrun swift tests/coretext_check.swift reports/coretext-report.json
+      - run: >-
+          python scripts/finalize_engine_report.py
+          --engine CoreText
+          --report reports/coretext-report.json
+          --harness tests/coretext_check.swift
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: coretext-report
+          path: reports/coretext-report.json
+
+  windows:
+    runs-on: windows-2025
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements.lock.txt
+      - run: >-
+          python -m pip install --require-hashes
+          -r requirements.lock.txt
+      - run: python scripts/fetch_sources.py
+      - run: python scripts/reproducibility_gate.py --single
+      - run: python scripts/test_fonts.py
+      - run: python scripts/audit_frozen_context.py
+      - name: Compile native DirectWrite gate
+        shell: cmd
+        run: |
+          for /f "usebackq tokens=*" %%i in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath`) do set "VSINSTALL=%%i"
+          if not defined VSINSTALL exit /b 1
+          call "%VSINSTALL%\Common7\Tools\VsDevCmd.bat" -arch=amd64 -host_arch=amd64
+          cl /nologo /EHsc /std:c++17 /utf-8 /permissive- /W4 /WX tests\directwrite_check.cpp /Fe:directwrite_check.exe /link dwrite.lib
+      - name: Run native DirectWrite gate
+        run: >-
+          .\directwrite_check.exe
+          dist\DelivlogRoundedS2T-Regular.ttf
+          sources\jf-openhuninn-2.1.ttf
+          reports\directwrite-report.json
+      - name: Bind DirectWrite evidence to locked fonts
+        run: >-
+          python scripts/finalize_engine_report.py
+          --engine DirectWrite
+          --report reports/directwrite-report.json
+          --harness tests/directwrite_check.cpp
+          --reference-font sources/jf-openhuninn-2.1.ttf
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: directwrite-report
+          path: reports/directwrite-report.json

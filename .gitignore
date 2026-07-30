@@ -1,0 +1,21 @@
+.DS_Store
+.venv/
+__pycache__/
+*.pyc
+
+# Fetched upstream binaries and local build products
+sources/*.ttf
+dist/*
+!dist/.gitkeep
+reports/*
+!reports/.gitkeep
+!reports/opencc-context-audit.json
+!reports/manual-compatibility-report.json
+!reports/namecheck-report.json
+release/
+
+# Non-release workspaces and deployment state
+/archive/
+/website/
+/docs/assets/site-concepts/
+/.wrangler/
