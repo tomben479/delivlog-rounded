@@ -8,6 +8,7 @@ import base64
 import hashlib
 import json
 import os
+import signal
 import shutil
 import socket
 import struct
@@ -247,12 +248,62 @@ def find_page_websocket(port: int, expected_url: str) -> str | None:
     return None
 
 
+def stop_browser_process(process: subprocess.Popen[bytes]) -> None:
+    """Stop Chromium and its descendants before deleting the profile."""
+    if os.name == "posix":
+        try:
+            os.killpg(process.pid, signal.SIGTERM)
+        except ProcessLookupError:
+            pass
+    elif process.poll() is None:
+        process.terminate()
+    if process.poll() is None:
+        try:
+            process.wait(timeout=5)
+        except subprocess.TimeoutExpired:
+            if os.name == "posix":
+                try:
+                    os.killpg(process.pid, signal.SIGKILL)
+                except ProcessLookupError:
+                    pass
+            else:
+                process.kill()
+            process.wait(timeout=5)
+    if os.name == "posix":
+        deadline = time.monotonic() + 5
+        while time.monotonic() < deadline:
+            try:
+                os.killpg(process.pid, 0)
+            except ProcessLookupError:
+                return
+            time.sleep(0.05)
+        try:
+            os.killpg(process.pid, signal.SIGKILL)
+        except ProcessLookupError:
+            pass
+
+
+def remove_profile(profile: Path) -> None:
+    """Handle late Chromium profile writes without masking real leaks."""
+    for attempt in range(20):
+        try:
+            shutil.rmtree(profile)
+            return
+        except FileNotFoundError:
+            return
+        except OSError:
+            if attempt == 19:
+                raise
+            time.sleep(0.1)
+
+
 def run_browser(
     browser: str,
     url: str,
     capture_screenshot: bool,
 ) -> tuple[dict[str, object], bytes | None]:
-    with tempfile.TemporaryDirectory(prefix="delivlog-browser-") as profile:
+    profile = Path(tempfile.mkdtemp(prefix="delivlog-browser-"))
+    try:
         command = [
             browser,
             "--headless=new",
@@ -278,6 +329,7 @@ def run_browser(
                 command,
                 stdout=log,
                 stderr=subprocess.STDOUT,
+                start_new_session=os.name == "posix",
             )
             client: CDPClient | None = None
             try:
@@ -367,13 +419,9 @@ def run_browser(
             finally:
                 if client is not None:
                     client.close()
-                if process.poll() is None:
-                    process.terminate()
-                    try:
-                        process.wait(timeout=5)
-                    except subprocess.TimeoutExpired:
-                        process.kill()
-                        process.wait(timeout=5)
+                stop_browser_process(process)
+    finally:
+        remove_profile(profile)
 
 
 def validate_report(report: dict[str, object]) -> None:
