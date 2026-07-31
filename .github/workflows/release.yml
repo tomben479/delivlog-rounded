@@ -218,9 +218,6 @@ jobs:
       - name: Package and verify release archive
         shell: bash
         run: |
-          python -I scripts/audit_public_repo.py \
-            --tree HEAD \
-            --require-worktree-match
           python scripts/package_release.py \
             --tag "${GITHUB_REF_NAME}"
       - name: Verify remote tag binds this workflow commit

@@ -269,7 +269,11 @@ def changed_names(*arguments: str) -> list[str]:
     ]
 
 
-def worktree_errors(*, include_index: bool) -> list[str]:
+def worktree_errors(
+    *,
+    include_index: bool,
+    allowed_unstaged_paths: frozenset[str] = frozenset(),
+) -> list[str]:
     errors = []
     if include_index:
         staged = changed_names(
@@ -284,7 +288,11 @@ def worktree_errors(*, include_index: bool) -> list[str]:
             errors.append(
                 "Git index differs from HEAD: " + ", ".join(staged[:20])
             )
-    unstaged = changed_names("diff", "--name-only", "-z", "--")
+    unstaged = [
+        path
+        for path in changed_names("diff", "--name-only", "-z", "--")
+        if path not in allowed_unstaged_paths
+    ]
     if unstaged:
         errors.append(
             "working tree differs from the Git index: "
@@ -333,6 +341,7 @@ def audit_tree(
     reference: str = "HEAD",
     *,
     require_worktree_match: bool = False,
+    allowed_unstaged_paths: frozenset[str] = frozenset(),
 ) -> AuditResult:
     try:
         entries = tree_entries(reference)
@@ -346,7 +355,12 @@ def audit_tree(
     errors = list(result.errors)
     if require_worktree_match:
         try:
-            errors.extend(worktree_errors(include_index=True))
+            errors.extend(
+                worktree_errors(
+                    include_index=True,
+                    allowed_unstaged_paths=allowed_unstaged_paths,
+                )
+            )
         except (OSError, subprocess.CalledProcessError, ValueError) as error:
             errors.append(f"cannot compare Git working state: {error}")
     return AuditResult(

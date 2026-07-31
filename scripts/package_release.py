@@ -2770,6 +2770,9 @@ def main() -> None:
     public_audit = audit_public_tree(
         "HEAD",
         require_worktree_match=True,
+        allowed_unstaged_paths=frozenset(
+            path.as_posix() for path in GENERATED_RELEASE_INPUTS
+        ),
     )
     require(
         not public_audit.errors,
@@ -2896,10 +2899,13 @@ def main() -> None:
         },
         "public_repository_audit": {
             "status": "passed",
-            "source": "HEAD+clean-index-and-worktree",
+            "source": "HEAD+allowlisted-generated-evidence",
             "git_commit": git_commit,
             "checked_files": public_audit.checked_files,
             "checked_bytes": public_audit.checked_bytes,
+            "allowed_generated_worktree_paths": sorted(
+                path.as_posix() for path in GENERATED_RELEASE_INPUTS
+            ),
         },
         "archives": archives,
         "font_checksums": font_checksums,
