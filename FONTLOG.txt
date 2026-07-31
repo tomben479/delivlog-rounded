@@ -1,29 +1,49 @@
-伴旅圓體 / Delivlog Rounded S2T FONTLOG
-========================================
+伴旅圓體 / Delivlog Rounded FONTLOG
+====================================
 
-Version 1.0.0 - 2026-07-29
+<!-- release-consistency:fontlog-version -->
+Version 1.1.0 - 2026-07-31
 --------------------------
+<!-- /release-consistency -->
 
 - 正式字型家族命名為繁中「伴旅圓體」、簡中本地化「伴旅圆体」與英文「Delivlog Rounded」。
 - 對外只發布一套「伴旅圓體」，預設同時轉換台灣正體字形與台灣常用詞，避免使用者選錯版本。
-- 固定 jf open 粉圓 2.1 與 OpenCC 來源提交及 SHA-256。
+<!-- release-consistency:fontlog-opencc-pin -->
+- 固定 jf open 粉圓 2.1 與 OpenCC 提交 `2904aa4dd06df17c538fbeae9f1efa14e25bb4a5` 及 SHA-256。
+<!-- /release-consistency -->
 - 重寫完整、可重現的 FontTools 建置流程。
 - 修正 identity 詞組輸出受 cmap 污染的問題，例如「倒霉、恒生、虱目魚」。
 - 納入 OpenCC 生成的區域詞彙保護規則，修正「傅立葉、泡麵、吉里巴斯」等台灣用語。
 - 納入 TWPhrases 的簡體反向來源，支援「軟體、影片、滑鼠、記憶體、硬碟」。
 - 以兩階段 contextual GSUB 重現 OpenCC 的分詞、通用繁體、台灣字形與台灣用語轉換鏈，不再以 Ligature substitution 壓縮整個詞組。
-- 保留 49,487 條第一階段詞組，並以零寬透明 glyph 保護分詞邊界，避免區域用語跨段誤轉。
+<!-- release-consistency:fontlog-stage1-phrases -->
+- 保留 49,530 條第一階段詞組，並以零寬透明 glyph 保護分詞邊界，避免區域用語跨段誤轉。
+<!-- /release-consistency -->
+<!-- release-consistency:fontlog-regional-phrases -->
+- 納入 811 條台灣區域詞組，並以人工語意覆寫處理不能只靠通用詞庫決定的語境。
+<!-- /release-consistency -->
 - 等長詞組逐字保留來源 cluster；增字共享相鄰來源索引，減字保留零寬來源占位。
 - 對粉圓缺少 OpenCC 中間字形的少數詞組及字元增加受保護的延後展開流程。
-- 新增 `trad` 標準功能、`hani` script 與 `ZHS`／`ZHT` language system，同時保留剪映所需 `liga` 入口。
+- 將完整轉換管線放入所有 language system 的 required `rclt`，並保留剪映相容入口 `liga` 與標準入口 `trad`；三條路徑執行同一套可重複套用的規則。
+- 保留 `hani` script 與 `ZHS`／`ZHT` language system。
 - 字圖總數降至約 17,900，距 TrueType 65,535 上限保留超過 47,000 個 glyph。
-- 新增 87 條台灣語意覆寫，修正「不分區、法律程序、回呼、參數、處理程序、權限、網路卡、映像、奔馳／賓士」等過度轉換，並讓「擴展、歷史進程、全局、鏡像」回到保守的一般語意。
-- 新增 40 組具分類與理由的正反語境案例；HarfBuzz 對全部官方詞庫、人工覆寫與單字規則分別走 `liga`／`trad`，共執行 104,938 組逐 glyph、逐 cluster 回歸。
+<!-- release-consistency:fontlog-semantic-overrides -->
+- 新增 484 條台灣語意覆寫，修正「不分區、法律程序、回呼、參數、處理程序、權限、網路卡、映像、奔馳／賓士」等過度轉換，並讓「擴展、歷史進程、全局、鏡像」回到保守的一般語意。
+<!-- /release-consistency -->
+<!-- release-consistency:fontlog-case-counts -->
+- 保留 188 組具分類與理由的正反語境案例，並納入 103 個可追溯來源的公開競品事件案例；HarfBuzz 對全部官方詞庫、人工覆寫、競品事件與單字規則逐 glyph、逐 cluster 回歸。最終通過總數於候選字體鎖版後由測試報告填入，不沿用開發中數字。
+<!-- /release-consistency -->
+<!-- release-consistency:fontlog-stage-overlaps -->
+- 新增 123 條跨階段 family policy；精確自然語境可形成 10 個受審例外，並自動生成 396 條橋接。兩字以上接縫未分類數為 0；單字接縫仍只列診斷，不冒充語意已解。
+<!-- /release-consistency -->
 - 完成 10,000 組無跳過的固定種子凍結規則 fuzz，另以同提交 OpenCC 獨立比對並分開列帳刻意語意差異。
 - macOS CoreText 驗證來源 cluster、原粉圓一致的建議斷行、台灣用語與 glyph 65535 防護。
+<!-- release-consistency:fontlog-browser-cases -->
+- Chromium 驗證 54 組零／非零字距 release gate，另保留 12 組跨 Latin／Han shaping-run diagnostic；diagnostic 如實記錄引擎限制，不計入 release failure。
+<!-- /release-consistency -->
 - 新增 Linux、macOS、Windows CI，並在 macOS 執行原生 CoreText 測試。
 - 新增 OTS 與 FontBakery 發布閘門；修正 Mac name records、xAvgCharWidth、NBSP、spacing accents 與 smart dropout。
 - 修正 CoreText 對空 MultipleSubst sequence 產生 glyph 65535 的跨引擎相容性問題。
 - 人工相容報告採乾淨待驗模板；只有綁定最終字型雜湊與目前版本的證據
   才能解鎖 Release Candidate，歷史測試不納入公開發布判定。
-- 補齊 OFL、Apache 2.0、第三方來源與保留名稱說明。
+- 補齊 SIL Open Font License 1.1、Apache License 2.0、第三方來源與保留名稱說明。

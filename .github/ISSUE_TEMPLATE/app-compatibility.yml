@@ -1,0 +1,67 @@
+name: 剪映／CapCut 相容性問題
+description: 回報字體搜尋、顯示、換行、動畫或匯出問題
+title: "[相容性] "
+labels:
+  - compatibility
+body:
+  - type: input
+    id: version
+    attributes:
+      label: 字體版本與 TTF SHA-256
+      placeholder: 例如 1.1.0-rc.1 / 64 位 SHA-256
+    validations:
+      required: true
+  - type: dropdown
+    id: app
+    attributes:
+      label: 應用程式
+      options:
+        - macOS 剪映
+        - macOS CapCut
+        - Windows 剪映
+        - Windows CapCut
+        - 其他
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: 作業系統、架構與應用程式版本
+      placeholder: 例如 macOS 15.x / Apple Silicon / 剪映 x.y.z
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: 發生在哪個環節
+      options:
+        - 找不到字體
+        - 一般字幕顯示
+        - 自動換行
+        - 逐字或卡拉 OK 動畫
+        - 預覽與匯出不一致
+        - 當機或檔案損壞
+        - 其他
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: 最短重現步驟
+      description: 包含原始文字、套用方式、字距或動畫設定，以及實際與預期結果。
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: 可公開的畫面或專案資訊
+      description: 可拖入裁切後的截圖；請先遮除帳號、檔名、路徑及私人字幕。
+  - type: checkboxes
+    id: confirmation
+    attributes:
+      label: 送出前確認
+      options:
+        - label: 我已完全結束並重新開啟應用程式，仍可重現。
+          required: true
+        - label: 附件不含私人、機密或未授權公開的內容。
+          required: true

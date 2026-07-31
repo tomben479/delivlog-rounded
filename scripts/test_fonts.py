@@ -6,14 +6,22 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import platform
+from functools import lru_cache
 from pathlib import Path
 
+import fontTools
 import uharfbuzz as hb
 from fontTools.ttLib import TTFont
 
-from build_fonts import (
+from build_fonts import partition_semantic_overrides
+from audit_stage_overlaps import (
+    PRODUCTION_POLICY_INPUTS,
+    derive_repository_audit,
+    effective_semantic_entries,
+)
+from conversion_pipeline import (
     convert_staged_reference,
-    convert_with_longest_match,
     effective_phrase_entries,
 )
 
@@ -31,25 +39,24 @@ RELEASE_PROFILES = {
         "family_zh_cn": "伴旅圆体",
         "family_en": "Delivlog Rounded",
         "postscript": "DelivlogRoundedS2T-Regular",
-        "samples": {
-            "太后的头发很干燥": "太后的頭髮很乾燥",
-            "皇后站在后面": "皇后站在後面",
-            "理发师发现头发干了": "理髮師發現頭髮幹了",
-            "倒霉 恒生 虱目鱼 苎麻": "倒霉 恒生 虱目魚 苧麻",
-            "傅里叶 方便面 基里巴斯": "傅立葉 泡麵 吉里巴斯",
-            "软件和视频": "軟體和影片",
-            "鼠标内存硬盘": "滑鼠記憶體硬碟",
-            "物理内存和移动硬盘": "實體記憶體和行動硬碟",
-            "窗口杯盏 仅作参考": "窗口杯盞 僅作參考",
-            "全国不分区代表": "全國不分區代表",
-            "程序修宪": "程序修憲",
-            "这是行政程序": "這是行政程序",
-            "磁盘分区": "磁碟分割區",
-            "浏览器扩展": "瀏覽器擴充功能",
-            "死机": "當機",
-        },
     },
 }
+
+VERTICAL_METRIC_FIELDS = {
+    "hhea": ("ascent", "descent", "lineGap"),
+    "OS/2": (
+        "sTypoAscender",
+        "sTypoDescender",
+        "sTypoLineGap",
+        "usWinAscent",
+        "usWinDescent",
+    ),
+}
+
+
+@lru_cache(maxsize=1)
+def release_overlap_audit():
+    return derive_repository_audit()
 
 
 def sha256_file(path: Path) -> str:
@@ -60,12 +67,30 @@ def sha256_file(path: Path) -> str:
     return digest.hexdigest()
 
 
+def artifact_record(path: Path) -> dict[str, object]:
+    return {
+        "path": path.relative_to(ROOT).as_posix(),
+        "sha256": sha256_file(path),
+        "size": path.stat().st_size,
+    }
+
+
 def read_tsv(path: Path) -> list[tuple[str, str]]:
-    return [
-        tuple(line.split("\t", 1))
-        for line in path.read_text(encoding="utf-8").splitlines()
-        if line
-    ]
+    entries: list[tuple[str, str]] = []
+    for line_number, line in enumerate(
+        path.read_text(encoding="utf-8").splitlines(),
+        start=1,
+    ):
+        if not line or line.startswith("#"):
+            continue
+        fields = line.split("\t")
+        if len(fields) != 2 or not all(fields):
+            raise AssertionError(
+                f"{path}:{line_number}: "
+                "expected exactly two non-empty TSV columns"
+            )
+        entries.append((fields[0], fields[1]))
+    return entries
 
 
 def read_semantic_cases(
@@ -90,6 +115,99 @@ def read_semantic_cases(
             )
         cases.append((variant, source, target, category, rationale))
     return cases
+
+
+def read_shaping_cases(
+    path: Path,
+) -> list[tuple[str, str, str, str, str]]:
+    cases = []
+    for line_number, line in enumerate(
+        path.read_text(encoding="utf-8").splitlines(),
+        start=1,
+    ):
+        if not line or line.startswith("#"):
+            continue
+        columns = line.split("\t")
+        if len(columns) != 5 or not all(columns):
+            raise AssertionError(
+                f"{path}:{line_number}: expected five non-empty columns"
+            )
+        cases.append(tuple(columns))
+    if not cases:
+        raise AssertionError(f"{path}: no shaping cases")
+    return cases
+
+
+def read_incident_cases(
+    path: Path,
+) -> list[tuple[str, str, str, str, str, str, str]]:
+    cases = []
+    for line_number, line in enumerate(
+        path.read_text(encoding="utf-8").splitlines(),
+        start=1,
+    ):
+        if not line or line.startswith("#"):
+            continue
+        columns = line.split("\t")
+        if len(columns) != 7:
+            raise AssertionError(
+                f"{path}:{line_number}: expected 7 tab-separated columns"
+            )
+        if not all(columns):
+            raise AssertionError(
+                f"{path}:{line_number}: incident case has an empty column"
+            )
+        cases.append(tuple(columns))
+    return cases
+
+
+def collect_vertical_metrics(font: TTFont) -> dict[str, dict[str, int]]:
+    return {
+        table_tag: {
+            field: int(getattr(font[table_tag], field))
+            for field in fields
+        }
+        for table_tag, fields in VERTICAL_METRIC_FIELDS.items()
+    }
+
+
+def validate_vertical_metric_invariance(
+    font: TTFont,
+    path: Path,
+) -> dict[str, object]:
+    base_font = TTFont(BASE_FONT_PATH, lazy=True)
+    try:
+        expected_metrics = collect_vertical_metrics(base_font)
+    finally:
+        base_font.close()
+    actual_metrics = collect_vertical_metrics(font)
+
+    mismatches = [
+        (
+            f"{table_tag}.{field}: "
+            f"source={expected_metrics[table_tag][field]}, "
+            f"built={actual_metrics[table_tag][field]}"
+        )
+        for table_tag, fields in VERTICAL_METRIC_FIELDS.items()
+        for field in fields
+        if (
+            actual_metrics[table_tag][field]
+            != expected_metrics[table_tag][field]
+        )
+    ]
+    if mismatches:
+        raise AssertionError(
+            f"{path.name}: vertical metrics differ from "
+            f"{BASE_FONT_PATH.relative_to(ROOT).as_posix()}:\n"
+            + "\n".join(mismatches)
+        )
+
+    return {
+        "status": "unchanged",
+        "reference_font": BASE_FONT_PATH.relative_to(ROOT).as_posix(),
+        "source": expected_metrics,
+        "built": actual_metrics,
+    }
 
 
 class Shaper:
@@ -194,8 +312,88 @@ def assert_shaping(
         )
 
 
+def iter_lang_systems_for_validation(gsub):
+    for script_record in gsub.ScriptList.ScriptRecord:
+        script = script_record.Script
+        if script.DefaultLangSys is not None:
+            yield script.DefaultLangSys
+        for language_record in script.LangSysRecord:
+            yield language_record.LangSys
+
+
+def expected_max_context(rules_code: str) -> int:
+    base_font = TTFont(BASE_FONT_PATH, lazy=True)
+    base_cmap = dict(base_font.getBestCmap())
+    base_font.close()
+    stage_entries = read_tsv(ROOT / "rules" / "ST" / "phrases.tsv")
+    stage_character_rules = dict(
+        read_tsv(ROOT / "rules" / "ST" / "characters.tsv")
+    )
+    unsupported_stage_character_rules = dict(
+        read_tsv(
+            ROOT / "rules" / "ST" / "unsupported-characters.tsv"
+        )
+    )
+    override_path = ROOT / "rules" / rules_code / "overrides.tsv"
+    manual_override_entries = (
+        read_tsv(override_path) if override_path.exists() else []
+    )
+    overlap_audit = release_overlap_audit()
+    override_entries = effective_semantic_entries(overlap_audit)
+    if (
+        override_entries[: len(manual_override_entries)]
+        != manual_override_entries
+    ):
+        raise AssertionError("effective semantic policy precedence drift")
+    _, semantic_phrase_overrides = partition_semantic_overrides(
+        override_entries,
+        stage_phrase_entries=stage_entries,
+        stage_character_rules=stage_character_rules,
+        unsupported_stage_character_rules=(
+            unsupported_stage_character_rules
+        ),
+        base_cmap=base_cmap,
+    )
+    effective_stage = effective_phrase_entries(
+        stage_entries,
+        [
+            (source, intermediate)
+            for source, _, intermediate in semantic_phrase_overrides
+        ],
+    )
+    regional_entries = read_tsv(
+        ROOT / "rules" / rules_code / "regional-phrases.tsv"
+    )
+    effective_regional = effective_phrase_entries(
+        regional_entries,
+        [
+            (intermediate, target)
+            for _, target, intermediate in semantic_phrase_overrides
+        ],
+    )
+    unsupported_stage_sources = {
+        source
+        for source, _ in read_tsv(
+            ROOT / "rules" / "ST" / "unsupported-phrases.tsv"
+        )
+    }
+    direct_final = [
+        (source, target)
+        for source, target in read_tsv(
+            ROOT / "rules" / rules_code / "regression-phrases.tsv"
+        )
+        if source in unsupported_stage_sources
+    ]
+    return max(
+        max((len(source) for source, _ in effective_stage), default=1),
+        max((len(source) for source, _ in effective_regional), default=1),
+        max((len(source) for source, _ in direct_final), default=1),
+    )
+
+
 def validate_metadata(path: Path, expected: dict[str, object]) -> dict[str, object]:
     font = TTFont(path)
+    vertical_metrics = validate_vertical_metric_invariance(font, path)
     glyph_order = font.getGlyphOrder()
     if len(glyph_order) != len(set(glyph_order)):
         raise AssertionError(f"{path.name}: duplicate glyph names")
@@ -203,8 +401,12 @@ def validate_metadata(path: Path, expected: dict[str, object]) -> dict[str, obje
         raise AssertionError(f"{path.name}: TrueType glyph limit exceeded")
     if 65535 - font["maxp"].numGlyphs < 30000:
         raise AssertionError(f"{path.name}: insufficient glyph growth headroom")
-    if font["OS/2"].usMaxContext != 12:
-        raise AssertionError(f"{path.name}: usMaxContext is not 12")
+    maximum_context = expected_max_context(str(expected["rules_code"]))
+    if font["OS/2"].usMaxContext != maximum_context:
+        raise AssertionError(
+            f"{path.name}: usMaxContext is {font['OS/2'].usMaxContext}, "
+            f"expected {maximum_context}"
+        )
     if font["OS/2"].fsType != 0:
         raise AssertionError(f"{path.name}: embedding restrictions enabled")
     if font["OS/2"].achVendID != "    ":
@@ -409,6 +611,33 @@ def validate_metadata(path: Path, expected: dict[str, object]) -> dict[str, obje
     ) != [5, 5, 1, 5, 1, 1]:
         raise AssertionError(f"{path.name}: trad feature has the wrong pipeline")
 
+    required_records = [
+        (index, record)
+        for index, record in enumerate(gsub.FeatureList.FeatureRecord)
+        if record.FeatureTag == "rclt"
+    ]
+    if len(required_records) != 1:
+        raise AssertionError(
+            f"{path.name}: expected exactly one rclt feature, "
+            f"found {len(required_records)}"
+        )
+    required_index, required_record = required_records[0]
+    if effective_lookup_types(
+        required_record.Feature.LookupListIndex
+    ) != [5, 5, 1, 5, 1, 1]:
+        raise AssertionError(f"{path.name}: rclt feature has the wrong pipeline")
+    for language_system in iter_lang_systems_for_validation(gsub):
+        if language_system.ReqFeatureIndex != required_index:
+            raise AssertionError(
+                f"{path.name}: language system required feature is "
+                f"{language_system.ReqFeatureIndex}, expected rclt "
+                f"index {required_index}"
+            )
+        if required_index not in language_system.FeatureIndex:
+            raise AssertionError(
+                f"{path.name}: rclt is absent from a language feature list"
+            )
+
     scripts = {
         record.ScriptTag: record.Script
         for record in gsub.ScriptList.ScriptRecord
@@ -428,6 +657,7 @@ def validate_metadata(path: Path, expected: dict[str, object]) -> dict[str, obje
         "glyph_count": font["maxp"].numGlyphs,
         "cmap_count": len(font.getBestCmap()),
         "tables": list(font.keys()),
+        "vertical_metrics": vertical_metrics,
     }
     font.close()
     return report
@@ -449,6 +679,41 @@ def validate_variant(
     char_rules = dict(
         read_tsv(ROOT / "rules" / rules_code / "fallback-characters.tsv")
     )
+    override_path = ROOT / "rules" / rules_code / "overrides.tsv"
+    manual_override_entries = (
+        read_tsv(override_path) if override_path.exists() else []
+    )
+    overlap_audit = release_overlap_audit()
+    stage_overlap_bridges = list(overlap_audit.bridge_entries)
+    override_entries = effective_semantic_entries(overlap_audit)
+    if (
+        override_entries[: len(manual_override_entries)]
+        != manual_override_entries
+    ):
+        raise AssertionError("effective semantic policy precedence drift")
+    stage_entries = read_tsv(ROOT / "rules" / "ST" / "phrases.tsv")
+    stage_character_rules = dict(
+        read_tsv(ROOT / "rules" / "ST" / "characters.tsv")
+    )
+    unsupported_stage_character_rules = dict(
+        read_tsv(
+            ROOT / "rules" / "ST" / "unsupported-characters.tsv"
+        )
+    )
+    (
+        direct_character_entries,
+        semantic_phrase_overrides,
+    ) = partition_semantic_overrides(
+        override_entries,
+        stage_phrase_entries=stage_entries,
+        stage_character_rules=stage_character_rules,
+        unsupported_stage_character_rules=(
+            unsupported_stage_character_rules
+        ),
+        base_cmap=base_cmap,
+    )
+    direct_character_rules = dict(direct_character_entries)
+    char_rules.update(direct_character_rules)
 
     checked = 0
     cluster_checked = 0
@@ -461,6 +726,7 @@ def validate_variant(
     ) -> None:
         nonlocal checked, cluster_checked
         for feature_name, features in (
+            ("required", {"liga": False, "trad": False}),
             ("liga", {"liga": True, "trad": False}),
             ("trad", {"liga": False, "trad": True}),
         ):
@@ -477,11 +743,23 @@ def validate_variant(
             checked += 1
             cluster_checked += 1
 
-    for source, target in expected["samples"].items():
+    curated_cases = [
+        (source, target, category, rationale)
+        for variant, source, target, category, rationale
+        in read_shaping_cases(ROOT / "tests" / "shaping_cases.tsv")
+        if variant == rules_code
+    ]
+    if not curated_cases:
+        raise AssertionError(
+            f"{profile_name}: no curated shaping cases for {rules_code}"
+        )
+    for source, target, category, rationale in curated_cases:
         assert_all_feature_paths(
             source,
             target,
-            context=f"{profile_name} curated",
+            context=(
+                f"{profile_name} curated {category}: {rationale}"
+            ),
         )
 
     semantic_cases = [
@@ -502,27 +780,47 @@ def validate_variant(
             context=f"{profile_name} semantic {category}: {rationale}",
         )
 
-    if not quick:
-        override_entries = read_tsv(
-            ROOT / "rules" / rules_code / "overrides.tsv"
-        ) if (
-            ROOT / "rules" / rules_code / "overrides.tsv"
-        ).exists() else []
-        override_sources = [source for source, _ in override_entries]
-        stage_entries = read_tsv(ROOT / "rules" / "ST" / "phrases.tsv")
-        stage_character_rules = dict(
-            read_tsv(ROOT / "rules" / "ST" / "characters.tsv")
+    incident_cases = [
+        (identifier, source, target, category, reference, rationale)
+        for (
+            identifier,
+            variant,
+            source,
+            target,
+            category,
+            reference,
+            rationale,
+        ) in read_incident_cases(
+            ROOT / "tests" / "competitor_incidents.tsv"
         )
+        if variant == rules_code
+    ]
+    for (
+        identifier,
+        source,
+        target,
+        category,
+        reference,
+        rationale,
+    ) in incident_cases:
+        assert_all_feature_paths(
+            source,
+            target,
+            context=(
+                f"{profile_name} incident {identifier} {category}: "
+                f"{rationale} ({reference})"
+            ),
+        )
+
+    regression_case_count = 0
+    uncovered_override_case_count = 0
+    stage_overlap_bridge_case_count = 0
+    fallback_character_case_count = 0
+    if not quick:
+        override_sources = [source for source, _ in override_entries]
         semantic_stage_entries = [
-            (
-                source,
-                convert_with_longest_match(
-                    source,
-                    stage_entries,
-                    stage_character_rules,
-                ),
-            )
-            for source, _ in override_entries
+            (source, intermediate)
+            for source, _, intermediate in semantic_phrase_overrides
         ]
         effective_stage_entries = effective_phrase_entries(
             stage_entries,
@@ -533,10 +831,7 @@ def validate_variant(
         )
         regional_override_entries = [
             (intermediate, target)
-            for (_, target), (_, intermediate) in zip(
-                override_entries,
-                semantic_stage_entries,
-            )
+            for _, target, intermediate in semantic_phrase_overrides
         ]
         effective_regional_entries = effective_phrase_entries(
             regional_entries,
@@ -570,6 +865,7 @@ def validate_variant(
                 not in base_cmap
             )
         }
+        direct_final_character_rules.update(direct_character_rules)
 
         def reference(source: str) -> str:
             return convert_staged_reference(
@@ -584,6 +880,7 @@ def validate_variant(
 
         regression_sources = set()
         for source, official_target in regression_entries:
+            regression_case_count += 1
             regression_sources.add(source)
             expected_target = (
                 reference(source)
@@ -595,17 +892,27 @@ def validate_variant(
                 expected_target,
                 context=f"{profile_name} effective phrase regression",
             )
-        for source, target in override_entries:
+        for source, target in manual_override_entries:
             if source in regression_sources:
                 continue
+            uncovered_override_case_count += 1
             assert_all_feature_paths(
                 source,
                 reference(source),
                 context=f"{profile_name} semantic override",
             )
-        for source, target in read_tsv(
+        for source, target in stage_overlap_bridges:
+            stage_overlap_bridge_case_count += 1
+            assert_all_feature_paths(
+                source,
+                target,
+                context=f"{profile_name} generated stage-overlap bridge",
+            )
+        fallback_entries = read_tsv(
             ROOT / "rules" / rules_code / "fallback-characters.tsv"
-        ):
+        )
+        for source, target in fallback_entries:
+            fallback_character_case_count += 1
             assert_all_feature_paths(
                 source,
                 target,
@@ -623,7 +930,20 @@ def validate_variant(
         **metadata,
         "shaping_cases": checked,
         "cluster_cases": cluster_checked,
-        "semantic_cases": len(semantic_cases) * 2,
+        "feature_paths_per_case": 3,
+        "logical_case_breakdown": {
+            "curated": len(curated_cases),
+            "semantic": len(semantic_cases),
+            "competitor_incidents": len(incident_cases),
+            "effective_phrase_regressions": regression_case_count,
+            "semantic_overrides_not_in_regressions": (
+                uncovered_override_case_count
+            ),
+            "stage_overlap_bridges": stage_overlap_bridge_case_count,
+            "fallback_characters": fallback_character_case_count,
+        },
+        "semantic_cases": len(semantic_cases) * 3,
+        "competitor_incident_cases": len(incident_cases) * 3,
     }
 
 
@@ -632,6 +952,32 @@ def main() -> None:
     parser.add_argument("--font-dir", type=Path, default=ROOT / "dist")
     parser.add_argument("--quick", action="store_true")
     args = parser.parse_args()
+
+    build_lock = json.loads(BUILD_LOCK_PATH.read_text(encoding="utf-8"))
+    if (
+        not isinstance(build_lock, dict)
+        or build_lock.get("schema_version") != 1
+    ):
+        raise AssertionError("build.lock.json is invalid")
+    runtime = {
+        "python": platform.python_version(),
+        "fonttools": fontTools.__version__,
+        "uharfbuzz": hb.__version__,
+    }
+    if not args.quick:
+        if runtime["python"] != build_lock.get("release_python"):
+            raise AssertionError(
+                "full regression runtime Python does not match "
+                "build.lock.json"
+            )
+        if {
+            "fonttools": runtime["fonttools"],
+            "uharfbuzz": runtime["uharfbuzz"],
+        } != build_lock.get("dependencies"):
+            raise AssertionError(
+                "full regression runtime dependencies do not match "
+                "build.lock.json"
+            )
 
     base_font = TTFont(BASE_FONT_PATH, lazy=True)
     base_cmap = dict(base_font.getBestCmap())
@@ -655,10 +1001,72 @@ def main() -> None:
     base_shaper.close()
 
     report = {
-        "schema_version": 1,
+        "schema_version": 2,
         "status": "passed",
         "quick": args.quick,
         "build_lock_sha256": sha256_file(BUILD_LOCK_PATH),
+        "platform": {
+            "system": platform.system(),
+            "release": platform.release(),
+            "machine": platform.machine(),
+            **runtime,
+        },
+        "test_inputs": {
+            "base_font": artifact_record(BASE_FONT_PATH),
+            "build_lock": artifact_record(BUILD_LOCK_PATH),
+            "project": artifact_record(ROOT / "project.json"),
+            "sources_lock": artifact_record(ROOT / "sources.lock.json"),
+            "curated_shaping_cases": artifact_record(
+                ROOT / "tests" / "shaping_cases.tsv"
+            ),
+            "semantic_cases": artifact_record(
+                ROOT / "tests" / "semantic_cases.tsv"
+            ),
+            "competitor_incidents": artifact_record(
+                ROOT / "tests" / "competitor_incidents.tsv"
+            ),
+            "harness": artifact_record(
+                ROOT / "scripts" / "test_fonts.py"
+            ),
+            "harness_dependencies": {
+                "build_fonts": artifact_record(
+                    ROOT / "scripts" / "build_fonts.py"
+                ),
+                "conversion_pipeline": artifact_record(
+                    ROOT / "scripts" / "conversion_pipeline.py"
+                ),
+            },
+            "production_policy_inputs": {
+                relative_path: artifact_record(ROOT / relative_path)
+                for relative_path in PRODUCTION_POLICY_INPUTS
+            },
+            "rule_inputs": {
+                "stage_phrases": artifact_record(
+                    ROOT / "rules" / "ST" / "phrases.tsv"
+                ),
+                "stage_characters": artifact_record(
+                    ROOT / "rules" / "ST" / "characters.tsv"
+                ),
+                "stage_unsupported_phrases": artifact_record(
+                    ROOT / "rules" / "ST" / "unsupported-phrases.tsv"
+                ),
+                "regional_phrases": artifact_record(
+                    ROOT / "rules" / "TWP" / "regional-phrases.tsv"
+                ),
+                "regional_characters": artifact_record(
+                    ROOT / "rules" / "TWP" / "regional-characters.tsv"
+                ),
+                "semantic_overrides": artifact_record(
+                    ROOT / "rules" / "TWP" / "overrides.tsv"
+                ),
+                "regression_phrases": artifact_record(
+                    ROOT / "rules" / "TWP" / "regression-phrases.tsv"
+                ),
+                "fallback_characters": artifact_record(
+                    ROOT / "rules" / "TWP" / "fallback-characters.tsv"
+                ),
+            },
+        },
         "results": results,
     }
     report_path = ROOT / "reports" / "test-report.json"

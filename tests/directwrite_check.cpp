@@ -15,6 +15,8 @@
 #include <utility>
 #include <vector>
 
+#include "engine_cases.generated.hpp"
+
 using Microsoft::WRL::ComPtr;
 
 namespace {
@@ -364,7 +366,7 @@ const char* FeatureModeName(FeatureMode mode) {
         case FeatureMode::Trad:
             return "trad";
         case FeatureMode::Disabled:
-            return "features-off";
+            return "required-conversion";
     }
     return "unknown";
 }
@@ -506,17 +508,24 @@ struct TestCase {
 };
 
 struct CaseResult {
-    std::string label;
+    std::string kind;
+    std::string id;
     std::string feature;
+    std::wstring source;
+    std::wstring expected;
     bool passed = false;
     bool glyphsMatch = false;
     bool clustersPreserved = false;
     bool expectedStable = false;
     UINT32 sourceUnits = 0;
-    UINT32 expectedUnits = 0;
+    UINT32 expectedCodepoints = 0;
+    UINT32 expectedUtf16Units = 0;
     UINT32 expectedVisibleGlyphs = 0;
     UINT32 visibleGlyphs = 0;
     UINT32 rawGlyphs = 0;
+    std::vector<UINT16> clusterMap;
+    std::vector<UINT16> expectedGlyphIds;
+    std::vector<UINT16> visibleGlyphIds;
 };
 
 bool ClustersPreserved(
@@ -540,7 +549,8 @@ CaseResult RunCase(
     const FontHandles& font,
     const FontHandles& reference,
     const TestCase& test,
-    FeatureMode featureMode) {
+    FeatureMode featureMode,
+    const char* kind = "shaping") {
     const ShapeResult shaped =
         Shape(font, test.input, featureMode);
     // The release font's cmap intentionally points many code points at
@@ -548,9 +558,7 @@ CaseResult RunCase(
     // final glyph IDs; the build preserves its glyph order as a prefix.
     const std::vector<UINT16> expectedGlyphs =
         NominalGlyphs(
-            featureMode == FeatureMode::Disabled
-                ? font.face.Get()
-                : reference.face.Get(),
+            reference.face.Get(),
             test.expected);
     const ShapeResult shapedExpected =
         Shape(font, test.expected, featureMode);
@@ -564,19 +572,27 @@ CaseResult RunCase(
         shaped.visibleGlyphs == expectedGlyphs;
     const bool passed =
         clustersPreserved && expectedStable && glyphsMatch;
-    const CaseResult result = {
-        test.label,
-        FeatureModeName(featureMode),
-        passed,
-        glyphsMatch,
-        clustersPreserved,
-        expectedStable,
-        static_cast<UINT32>(test.input.size()),
-        static_cast<UINT32>(test.expected.size()),
-        static_cast<UINT32>(expectedGlyphs.size()),
-        static_cast<UINT32>(shaped.visibleGlyphs.size()),
-        shaped.rawGlyphCount,
-    };
+    CaseResult result;
+    result.kind = kind;
+    result.id = test.label;
+    result.feature = FeatureModeName(featureMode);
+    result.source = test.input;
+    result.expected = test.expected;
+    result.passed = passed;
+    result.glyphsMatch = glyphsMatch;
+    result.clustersPreserved = clustersPreserved;
+    result.expectedStable = expectedStable;
+    result.sourceUnits = static_cast<UINT32>(test.input.size());
+    result.expectedCodepoints = static_cast<UINT32>(test.expected.size());
+    result.expectedUtf16Units = static_cast<UINT32>(test.expected.size());
+    result.expectedVisibleGlyphs =
+        static_cast<UINT32>(expectedGlyphs.size());
+    result.visibleGlyphs =
+        static_cast<UINT32>(shaped.visibleGlyphs.size());
+    result.rawGlyphs = shaped.rawGlyphCount;
+    result.clusterMap = shaped.clusterMap;
+    result.expectedGlyphIds = expectedGlyphs;
+    result.visibleGlyphIds = shaped.visibleGlyphs;
     std::cout
         << (passed ? "PASS" : "FAIL")
         << '\t' << test.label
@@ -589,6 +605,98 @@ CaseResult RunCase(
         << (expectedStable ? "stable" : "unstable")
         << '\n';
     return result;
+}
+
+std::string WideToUtf8(const std::wstring& value) {
+    if (value.empty()) {
+        return {};
+    }
+    const int length = WideCharToMultiByte(
+        CP_UTF8,
+        WC_ERR_INVALID_CHARS,
+        value.data(),
+        static_cast<int>(value.size()),
+        nullptr,
+        0,
+        nullptr,
+        nullptr);
+    if (length <= 0) {
+        ThrowIfFailed(
+            HRESULT_FROM_WIN32(GetLastError()),
+            "WideCharToMultiByte(size)");
+    }
+    std::string encoded(static_cast<std::size_t>(length), '\0');
+    const int written = WideCharToMultiByte(
+        CP_UTF8,
+        WC_ERR_INVALID_CHARS,
+        value.data(),
+        static_cast<int>(value.size()),
+        encoded.data(),
+        length,
+        nullptr,
+        nullptr);
+    if (written != length) {
+        ThrowIfFailed(
+            HRESULT_FROM_WIN32(GetLastError()),
+            "WideCharToMultiByte(data)");
+    }
+    return encoded;
+}
+
+std::string JsonEscape(const std::string& value) {
+    std::string escaped;
+    escaped.reserve(value.size() + 8);
+    for (const unsigned char character : value) {
+        switch (character) {
+            case '"':
+                escaped += "\\\"";
+                break;
+            case '\\':
+                escaped += "\\\\";
+                break;
+            case '\b':
+                escaped += "\\b";
+                break;
+            case '\f':
+                escaped += "\\f";
+                break;
+            case '\n':
+                escaped += "\\n";
+                break;
+            case '\r':
+                escaped += "\\r";
+                break;
+            case '\t':
+                escaped += "\\t";
+                break;
+            default:
+                if (character < 0x20) {
+                    char buffer[7] = {};
+                    std::snprintf(
+                        buffer,
+                        sizeof(buffer),
+                        "\\u%04x",
+                        static_cast<unsigned int>(character));
+                    escaped += buffer;
+                } else {
+                    escaped += static_cast<char>(character);
+                }
+        }
+    }
+    return escaped;
+}
+
+void WriteUInt16Array(
+    std::ofstream& output,
+    const std::vector<UINT16>& values) {
+    output << '[';
+    for (std::size_t index = 0; index < values.size(); ++index) {
+        if (index != 0) {
+            output << ", ";
+        }
+        output << values[index];
+    }
+    output << ']';
 }
 
 void WriteReport(
@@ -607,19 +715,27 @@ void WriteReport(
         }));
     output
         << "{\n"
-        << "  \"schema_version\": 1,\n"
+        << "  \"schema_version\": 2,\n"
         << "  \"engine\": \"DirectWrite\",\n"
         << "  \"status\": \""
         << (failures == 0 ? "passed" : "failed") << "\",\n"
         << "  \"tests\": " << results.size() << ",\n"
         << "  \"failures\": " << failures << ",\n"
+        << "  \"fixture_manifest_sha256\": \""
+        << EngineCasesGenerated::kManifestSha256 << "\",\n"
         << "  \"results\": [\n";
     for (std::size_t index = 0; index < results.size(); ++index) {
         const CaseResult& result = results[index];
         output
             << "    {\n"
-            << "      \"label\": \"" << result.label << "\",\n"
-            << "      \"feature\": \"" << result.feature << "\",\n"
+            << "      \"kind\": \"" << JsonEscape(result.kind) << "\",\n"
+            << "      \"id\": \"" << JsonEscape(result.id) << "\",\n"
+            << "      \"feature\": \"" << JsonEscape(result.feature)
+            << "\",\n"
+            << "      \"source\": \""
+            << JsonEscape(WideToUtf8(result.source)) << "\",\n"
+            << "      \"expected\": \""
+            << JsonEscape(WideToUtf8(result.expected)) << "\",\n"
             << "      \"passed\": "
             << (result.passed ? "true" : "false") << ",\n"
             << "      \"glyphs_match\": "
@@ -628,14 +744,24 @@ void WriteReport(
             << (result.clustersPreserved ? "true" : "false") << ",\n"
             << "      \"expected_stable\": "
             << (result.expectedStable ? "true" : "false") << ",\n"
-            << "      \"source_units\": " << result.sourceUnits << ",\n"
-            << "      \"expected_units\": "
-            << result.expectedUnits << ",\n"
+            << "      \"source_utf16_units\": "
+            << result.sourceUnits << ",\n"
+            << "      \"expected_codepoints\": "
+            << result.expectedCodepoints << ",\n"
+            << "      \"expected_utf16_units\": "
+            << result.expectedUtf16Units << ",\n"
             << "      \"expected_visible_glyphs\": "
             << result.expectedVisibleGlyphs << ",\n"
             << "      \"visible_glyphs\": "
             << result.visibleGlyphs << ",\n"
-            << "      \"raw_glyphs\": " << result.rawGlyphs << "\n"
+            << "      \"raw_glyphs\": " << result.rawGlyphs << ",\n"
+            << "      \"cluster_map\": ";
+        WriteUInt16Array(output, result.clusterMap);
+        output << ",\n      \"expected_glyph_ids\": ";
+        WriteUInt16Array(output, result.expectedGlyphIds);
+        output << ",\n      \"visible_glyph_ids\": ";
+        WriteUInt16Array(output, result.visibleGlyphIds);
+        output << "\n"
             << "    }" << (index + 1 == results.size() ? "\n" : ",\n");
     }
     output
@@ -656,108 +782,13 @@ int wmain(int argumentCount, wchar_t** arguments) {
     try {
         const FontHandles font = LoadFont(arguments[1]);
         const FontHandles reference = LoadFont(arguments[2]);
-        const std::vector<TestCase> cases = {
-            {
-                "context-hair",
-                L"太后的头发很干燥",
-                L"太后的頭髮很乾燥",
-            },
-            {
-                "context-empress",
-                L"皇后站在后面",
-                L"皇后站在後面",
-            },
-            {
-                "software-video",
-                L"软件和视频",
-                L"軟體和影片",
-            },
-            {
-                "tech-terms",
-                L"鼠标内存硬盘",
-                L"滑鼠記憶體硬碟",
-            },
-            {
-                "national-representative",
-                L"全国不分区代表",
-                L"全國不分區代表",
-            },
-            {
-                "constitution",
-                L"程序修宪",
-                L"程序修憲",
-            },
-            {
-                "context-window",
-                L"窗口杯盏",
-                L"窗口杯盞",
-            },
-            {
-                "context-window-with-boundary",
-                L"窗口杯盏 仅作参考",
-                L"窗口杯盞 僅作參考",
-            },
-            {
-                "subtitle-punctuation",
-                L"太后的头发很干燥，窗口杯盏仅作参考。",
-                L"太后的頭髮很乾燥，窗口杯盞僅作參考。",
-            },
-            {
-                "negative-mold",
-                L"倒霉",
-                L"倒霉",
-            },
-            {
-                "context-heng",
-                L"恒生",
-                L"恒生",
-            },
-            {
-                "scientific-fourier",
-                L"傅里叶",
-                L"傅立葉",
-            },
-            {
-                "medical-acetaminophen",
-                L"对乙酰氨基酚",
-                L"對乙醯胺基酚",
-            },
-            {
-                "length-reduction",
-                L"抽动秽语综合征",
-                L"妥瑞氏症",
-            },
-            {
-                "semantic-process-general",
-                L"历史进程",
-                L"歷史進程",
-            },
-            {
-                "semantic-process-technical",
-                L"系统进程管理",
-                L"系統處理程序管理",
-            },
-            {
-                "semantic-image-general",
-                L"镜像对称",
-                L"鏡像對稱",
-            },
-            {
-                "semantic-extension-general",
-                L"扩展国际市场",
-                L"擴展國際市場",
-            },
-            {
-                "semantic-global-general",
-                L"纵观全局",
-                L"縱觀全局",
-            },
-            {
-                "semantic-compound",
-                L"激活智能手机账户",
-                L"啟用智慧型手機帳戶",
-            },
-        };
+        std::vector<TestCase> cases;
+        cases.reserve(
+            sizeof(EngineCasesGenerated::kNativeCases)
+            / sizeof(EngineCasesGenerated::kNativeCases[0]));
+        for (const auto& fixture : EngineCasesGenerated::kNativeCases) {
+            cases.push_back({fixture.id, fixture.source, fixture.expected});
+        }
 
         std::vector<CaseResult> results;
         results.reserve(cases.size() * 2 + 1);
@@ -769,16 +800,17 @@ int wmain(int argumentCount, wchar_t** arguments) {
             }
         }
         const TestCase disabledControl = {
-            "features-off-control",
-            L"软件和视频",
-            L"软件和视频",
+            EngineCasesGenerated::kRequiredConversionControl.id,
+            EngineCasesGenerated::kRequiredConversionControl.source,
+            EngineCasesGenerated::kRequiredConversionControl.expected,
         };
         results.push_back(
             RunCase(
                 font,
                 reference,
                 disabledControl,
-                FeatureMode::Disabled));
+                FeatureMode::Disabled,
+                "required-conversion"));
         const UINT32 failureCount =
             static_cast<UINT32>(std::count_if(
                 results.begin(),

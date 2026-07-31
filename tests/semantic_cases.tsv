@@ -27,6 +27,7 @@ TWP	呼出电话	撥出電話	telecom	電話 outgoing 採撥出
 TWP	大声呼出名字	大聲呼出名字	general	一般呼喊語境保留呼出
 TWP	智能障碍	智能障礙	medical	醫療語境不可改成智慧障礙
 TWP	智能手机	智慧型手機	technology	台灣產品名稱使用智慧型手機
+TWP	激活智能手机账户	啟用智慧型手機帳戶	technology	帳戶與智慧型手機構成明確科技語境，activation 採台灣用語「啟用」
 TWP	网络社区	網路社群	online	線上 community 採社群
 TWP	社区服务中心	社區服務中心	physical	實體社區不可改成社群
 TWP	变量声明	變數宣告	technology	declaration 採宣告
@@ -39,3 +40,150 @@ TWP	激活账户	啟用帳戶	technology	帳戶 activation 採啟用與帳戶
 TWP	激活细胞	活化細胞	science	生物語境採活化
 TWP	任务调度	任務排程	technology	task scheduling 採排程
 TWP	调度车辆	調度車輛	transport	車輛調度不是工作排程
+TWP	打开	打開	general	短詞預設保留一般開合動作，不能一律套用介面「開啟」
+TWP	打开雨伞	打開雨傘	general	實體雨傘使用打開，不是啟用軟體功能
+TWP	加载文件	載入檔案	technology	軟體載入檔案是明確的介面 load 語境
+TWP	加载货物	裝載貨物	transport	貨物是實體裝載，不能顯示成軟體載入
+TWP	加载	加載	general	缺少受詞的短詞無法判定軟體或實體語境，採保守輸出
+TWP	性能优化	效能最佳化	technology	軟硬體 performance optimization 採效能最佳化
+TWP	优化	優化	general	短詞可能描述政策或流程改善，不一律技術化為最佳化
+TWP	优化营商环境	優化營商環境	general	政策語境的優化不是軟體效能最佳化
+TWP	可持续性	永續性	sustainability	環境與治理語境的 sustainability 採台灣常用永續性
+TWP	持久性	持久性	general	持久性描述時間延續，不能一律改成永續性
+TWP	药效持久性	藥效持久性	medical	藥效延續時間是持久性，不是環境永續
+TWP	内部审核	內部稽核	audit	組織 internal audit 採內部稽核
+TWP	审核	審核	general	一般申請與文件 review 採審核，不一律改成稽核
+TWP	审核申请	審核申請	governance	行政申請是審核，不是組織稽核
+TWP	抛出异常	丟擲異常	programming	程式 throw exception 保留既有丟擲術語
+TWP	抛出	拋出	general	一般動作與比喻用法保留拋出，不一律程式化
+TWP	他抛出一个问题	他拋出一個問題	general	提出問題的比喻不是程式丟擲
+TWP	截取字符串	擷取字串	programming	字串片段擷取是明確程式語境
+TWP	截取	截取	general	短詞可能表示實體截斷或取一段，不能一律改成擷取
+TWP	工人截取一段木材	工人截取一段木材	general	實體木材的截取不是數位內容擷取
+TWP	系统接口	系統介面	technology	軟體 system interface 採系統介面
+TWP	数据接口	資料介面	technology	資料交換介面是明確資訊語境
+TWP	接口规范	介面規範	technology	軟體與通訊的 interface specification 採介面規範
+TWP	标准接口	標準介面	technology	標準化資訊介面使用介面術語
+TWP	接口	接口	general	接口也可指管線或實體接合處，短詞不一律軟體化
+TWP	管道接口漏水	管道接口漏水	engineering	實體管道接合處不是軟體介面
+TWP	数据库查找	資料庫查詢	database	資料庫 lookup/query 採查詢
+TWP	查找周期	查詢週期	technology	既有科技詞組須在短詞改為尋找後維持查詢語意
+TWP	查找	尋找	general	一般 find 採尋找，不一律改成資料查詢
+TWP	警方查找失踪儿童	警方尋找失蹤兒童	general	尋人語境不是資料庫查詢
+TWP	缓冲区溢出	緩衝區溢位	programming	buffer overflow 採程式術語溢位
+TWP	整数溢出	整數溢位	programming	integer overflow 採程式術語溢位
+TWP	溢出	溢出	general	液體或容器超出邊界不能一律改成數值溢位
+TWP	河水溢出堤岸	河水溢出堤岸	general	河水是物理溢出，不是電腦數值溢位
+TWP	激活整合模型	啟用整合模型	technology	模型 activation 是明確啟用語境
+TWP	激活	激活	general	短詞可能是生物活化或喚起語意，不一律改成啟用
+TWP	影像激活历史记忆	影像激活歷史記憶	general	喚起記憶的比喻不是帳戶啟用
+TWP	浏览器窗口	瀏覽器視窗	technology	瀏覽器 window 採視窗
+TWP	程序窗口	程式視窗	technology	軟體程式的 window 採視窗
+TWP	窗口	窗口	general	服務櫃臺與建築窗口不能一律軟體化為視窗
+TWP	银行服务窗口	銀行服務窗口	general	銀行服務窗口不是電腦視窗
+TWP	数据绑定	資料繫結	programming	data binding 採資料繫結
+TWP	双向绑定	雙向繫結	programming	two-way binding 採雙向繫結
+TWP	绑定	綁定	general	一般約束或帳戶綁定不一律採程式術語繫結
+TWP	合同绑定双方	合同綁定雙方	law	契約約束語境不是資料繫結
+TWP	数据库视图	資料庫檢視	database	database view 採資料庫檢視
+TWP	视图	視圖	general	建築與工程圖面仍是視圖，不一律改成介面檢視
+TWP	建筑立面视图	建築立面視圖	engineering	建築圖面不是資料庫或介面檢視
+TWP	函数重载	函式多載	programming	function overloading 採台灣程式術語多載
+TWP	方法重载	方法多載	programming	method overloading 採台灣程式術語多載
+TWP	重载	重載	general	短詞可能表示重新裝載或負載很重，不一律改成過載
+TWP	货车重载上坡	貨車重載上坡	transport	車輛載重語境不是系統過載
+TWP	高端处理器	高階處理器	technology	處理器產品分級採高階
+TWP	高端显卡	高階顯示卡	technology	顯示卡產品分級採高階
+TWP	高端	高端	general	高端客群與市場定位不能一律改成硬體高階
+TWP	高端客户服务	高端客戶服務	business	客群定位保留高端，不是產品規格高階
+TWP	内存地址	記憶體位址	technology	memory address 採記憶體位址
+TWP	物理地址	實體位址	technology	physical address 在電腦語境採實體位址
+TWP	网络地址	網路位址	technology	network address 採網路位址
+TWP	回信地址	回信地址	general	郵件回信地址是一般地址，不是電腦位址
+TWP	访问权限	存取權限	technology	access permission 採存取權限
+TWP	文件访问	檔案存取	technology	file access 採檔案存取
+TWP	媒体访问控制	媒體存取控制	technology	Media Access Control 的 access 採存取
+TWP	访问学者来台	訪問學者來臺	academic	學術訪問不是電腦存取
+TWP	操作系统更新	作業系統更新	technology	operating system 採作業系統
+TWP	工人操作起重机	工人操作起重機	general	操作機械是一般操作，不需要改成作業或運算
+TWP	语音数据机	語音數據機	technology	數據機是 modem 固定術語，不能被短詞資料規則改寫
+TWP	万象包罗	萬象包羅	idiom	萬象是萬般景象，不得誤作寮國首都永珍
+TWP	万象更新	萬象更新	idiom	成語萬象更新的萬象不是地名
+TWP	万象森罗	萬象森羅	idiom	森羅萬象語義中的萬象不是地名
+TWP	森罗万象	森羅萬象	idiom	固定成語不得把萬象改成永珍
+TWP	胸罗万象	胸羅萬象	idiom	成語語境的萬象不得地名化
+TWP	数据资料	數據資料	general	相鄰的數據與資料不可被短詞規則壓成重複的資料資料
+TWP	文件旅游	文件旅遊	stage-boundary	相鄰獨立詞不得因跨階段陰影規則改寫詞界
+TWP	维基数据	維基數據	proper-noun	Wikidata 的官方中文名稱使用維基數據
+TWP	呼出来	呼出來	general	一般呼喊的呼出來不是電話撥出
+TWP	曲项目	曲項目	stage-boundary	相鄰詞界中的項目不是軟體專案
+TWP	打开板壁讲亮话	打開板壁講亮話	idiom	俗語中的打開是實體動作，不是介面開啟
+TWP	打开后门说	打開後門說	idiom	打開後門的比喻與實體語意都不是軟體開啟
+TWP	抛出去	拋出去	general	一般方向補語須保留拋出，不可被程式丟擲覆蓋
+TWP	抛出来	拋出來	general	一般方向補語須保留拋出，不可被程式丟擲覆蓋
+TWP	溢出来	溢出來	general	液體方向補語是物理溢出，不是數值溢位
+TWP	拥有 116 年历史	擁有 116 年歷史	context	年份後的歷史不可誤作曆法
+TWP	现金发放	現金發放	context	發放不可因前文「金」誤轉成頭髮
+TWP	台湾	台灣	regional-policy	採本專案與台灣常用的「台灣」寫法
+TWP	叁万元	參萬元	missing-glyph	OpenCC 凍結中間目標缺字時直接使用可用的台灣正體目標
+TWP	硷性溶液	鹼性溶液	missing-glyph	化學語境不得漏出缺字或簡體
+TWP	这个结论可以推导出来	這個結論可以推導出來	overconversion	一般導出不可一律改成匯出
+TWP	导出字幕文件	匯出字幕檔案	technology	字幕軟體的 export 採匯出
+TWP	将光线导入室内	將光線導入室內	overconversion	引導光線不可一律改成匯入
+TWP	导入视频文件	匯入影片檔案	technology	字幕軟體的 import 採匯入
+TWP	保存文化资产	保存文化資產	overconversion	文化資產保存不可改成電腦儲存
+TWP	保存项目文件	儲存專案檔案	technology	軟體 save project 採儲存
+TWP	查看现场情况	查看現場情況	overconversion	一般查看不可一律改成介面檢視
+TWP	查看文件属性	檢視檔案屬性	technology	介面查看屬性採檢視
+TWP	这是研究对象	這是研究對象	overconversion	研究對象不可改成程式物件
+TWP	对象实例	物件執行個體	technology	物件導向語境採物件
+TWP	比赛项目很多	比賽項目很多	overconversion	比賽項目不可改成專案
+TWP	连接服务器	連線伺服器	technology	網路 connect 採連線
+TWP	桥梁连接两岸	橋梁連接兩岸	overconversion	實體連接不可改成連線
+TWP	政府声明	政府聲明	overconversion	一般聲明不可改成程式宣告
+TWP	电影脚本	電影腳本	overconversion	電影腳本不可改成指令碼
+TWP	脚本语言	指令碼語言	technology	程式 script 採指令碼
+TWP	新闻发布会	新聞發布會	overconversion	新聞發布不可改成軟體釋出
+TWP	软件发布	軟體釋出	technology	software release 採釋出
+TWP	登录史料目录	登錄史料目錄	overconversion	史料登錄不可改成登入
+TWP	用户登录	使用者登入	technology	帳戶 login 採登入
+TWP	公司注销登记	公司註銷登記	overconversion	公司註銷不可改成登出
+TWP	注销当前用户	登出目前使用者	technology	帳戶 logout 採登出
+TWP	刷新世界纪录	刷新世界紀錄	overconversion	刷新紀錄不可改成重新整理
+TWP	刷新页面	重新整理頁面	technology	介面 refresh 採重新整理
+TWP	卸载货物	卸載貨物	overconversion	卸載貨物不可改成解除安裝
+TWP	卸载软件	解除安裝軟體	technology	software uninstall 採解除安裝
+TWP	血液类型	血液類型	overconversion	一般類型不可改成程式型別
+TWP	变量类型	變數型別	technology	程式 type 採型別
+TWP	光纤通讯干道网路系统进程	光纖通訊幹道網路系統處理程序	stage-overlap	前段長詞不得吃掉「系統進程」的科技語意
+TWP	全国教育资讯服务系统进程	全國教育資訊服務系統處理程序	stage-overlap	教育資訊系統複合詞尾仍須把 process 轉為處理程序
+TWP	全球环境变迁资讯系统镜像	全球環境變遷資訊系統映像	stage-overlap	前段資訊系統長詞不得阻斷 system image 的映像語意
+TWP	万年历史	萬年歷史	stage-overlap	「萬年歷史」是時間長度，不得被前段「萬年曆」詞條吞掉而顯示成曆史
+TWP	两个中国自制率据估计约90%	兩個中國自製率據估計約90%	stage-overlap	完整「中國自製率」仍指製造比例，前置數量詞不改變「自製」語意
+TWP	发展中国自制率据估计约90%	發展中國自製率據估計約90%	stage-overlap	跨詞邊界仍出現完整「中國自製率」，保留既有自製率語意規則
+TWP	开发中国自制率据估计约90%	開發中國自製率據估計約90%	stage-overlap	跨詞邊界仍出現完整「中國自製率」，保留既有自製率語意規則
+TWP	游中国自制率据估计约90%	遊中國自製率據估計約90%	stage-overlap	跨詞邊界仍出現完整「中國自製率」，保留既有自製率語意規則
+TWP	苏俄在中国自制率据估计约90%	蘇俄在中國自製率據估計約90%	stage-overlap	跨詞邊界仍出現完整「中國自製率」，保留既有自製率語意規則
+TWP	主干网络地址	主幹網路位址	stage-overlap	「網路地址」已形成完整資訊詞，應使用台灣用語「網路位址」
+TWP	僵尸网络地址	殭屍網路位址	stage-overlap	殭屍網路後接地址仍是 network address，應轉為「網路位址」
+TWP	分布式网络地址	分散式網路位址	stage-overlap	分散式網路後接地址仍是 network address，應轉為「網路位址」
+TWP	分布连结网络地址	分佈連結網路位址	stage-overlap	完整「網路地址」科技詞不得被較長前段網路詞條阻斷
+TWP	综合服务数位网络地址	綜合服務數位網路位址	stage-overlap	完整「網路地址」科技詞不得被較長前段網路詞條阻斷
+TWP	发音方法重载	發音方法重載	stage-overlap	「發音方法」可能是一般方法，沒有足夠語境證明此處是程式方法多載
+TWP	变尽方法重载	變盡方法重載	stage-overlap	合成字串未建立程式語境，保守保留 reload 字義的「重載」
+TWP	想个方法重载	想個方法重載	stage-overlap	「想個方法」是一般語句，不能只因接縫形成方法重載就套用程式術語
+TWP	想尽方法重载	想盡方法重載	stage-overlap	「想盡方法」是固定一般語意，保守保留後段「重載」
+TWP	用尽方法重载	用盡方法重載	stage-overlap	「用盡方法」是一般語意，不能跨界強制改成程式的「多載」
+TWP	蒙特卡罗方法重载	蒙特卡羅方法重載	stage-overlap	蒙地卡羅方法本身不必然是物件方法，缺少程式語境時保留「重載」
+TWP	采矿方法重载	採礦方法重載	stage-overlap	採礦方法屬一般領域方法，缺少程式語境時不套用「多載」
+TWP	周期函数重载	週期函式多載	stage-overlap	完整「函數重載」已建立程式函式語境，應使用台灣術語「函式多載」
+TWP	复函数重载	複函式多載	stage-overlap	完整「函數重載」已建立程式函式語境，應使用台灣術語「函式多載」
+TWP	复变函数重载	複變函式多載	stage-overlap	完整「函數重載」已建立程式函式語境，應使用台灣術語「函式多載」
+TWP	外出访问权限	外出訪問權限	stage-overlap	「外出訪問」可能指人員造訪，不能跨界假定為資訊系統存取權限
+TWP	来台访问权限	來臺訪問權限	stage-overlap	「來臺訪問」是人員造訪語境，不能跨界改成「存取權限」
+TWP	别无选择文件	別無選擇文件	stage-overlap	「別無選擇」是完整一般語意，不跨界套用介面的「選取檔案」
+TWP	合成语音数据机	合成語音數據機	stage-overlap	完整「語音數據機」是資訊設備詞，前置合成語音不應阻斷
+TWP	复利计算机程序	複利電腦程式	stage-overlap	此處是複利計算用的 computer program，應轉為「電腦程式」
+TWP	平面媒体访问控制	平面媒體存取控制	stage-overlap	完整「媒體訪問控制」仍是 access control，台灣資訊用語為「存取控制」
+TWP	混合列车运行	混合列車行駛	stage-overlap	完整「列車運行」描述列車行駛，應使用台灣交通用語「行駛」
+TWP	集中托运行李	集中託運行李	stage-overlap	完整「托運行李」仍指 checked baggage，應使用「託運行李」

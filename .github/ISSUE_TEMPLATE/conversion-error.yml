@@ -1,0 +1,78 @@
+name: 轉換結果需要修正
+description: 回報簡轉繁、台灣用語、過度轉換或缺字
+title: "[轉換] "
+labels:
+  - conversion
+body:
+  - type: markdown
+    attributes:
+      value: |
+        謝謝你幫伴旅圓體變得更準。請勿貼上含姓名、電話或未公開內容的字幕。
+  - type: input
+    id: version
+    attributes:
+      label: 字體版本
+      description: 可在下載頁或字體資訊中確認。
+      placeholder: 例如 1.1.0-rc.1
+    validations:
+      required: true
+  - type: input
+    id: sha256
+    attributes:
+      label: TTF SHA-256
+      description: 用來確認問題屬於哪一個確切字體檔。
+      placeholder: 64 位小寫十六進位
+    validations:
+      required: true
+  - type: textarea
+    id: source
+    attributes:
+      label: 原始輸入
+      description: 請提供能重現問題的最短完整簡體語境，不只貼單一歧義字。
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: 目前畫面顯示
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: 建議的台灣繁體結果
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: rationale
+    attributes:
+      label: 語境與依據
+      description: 說明字義、使用情境；若有教育部辭典、公開 issue 或專業術語來源，請附連結。
+    validations:
+      required: true
+  - type: dropdown
+    id: category
+    attributes:
+      label: 問題類型
+      options:
+        - 台灣用語
+        - 一簡多繁語境
+        - 過度轉換
+        - 專有名詞
+        - 標點
+        - 缺字或錯誤字形
+        - 其他
+    validations:
+      required: true
+  - type: checkboxes
+    id: confirmation
+    attributes:
+      label: 送出前確認
+      options:
+        - label: 我已搜尋既有 issue，沒有找到相同案例。
+          required: true
+        - label: 範例不含私人、機密或未授權公開的內容。
+          required: true

@@ -14,9 +14,14 @@ import fontTools
 import uharfbuzz
 from fontTools.ttLib import TTFont
 
-from build_fonts import (
+from build_fonts import partition_semantic_overrides
+from audit_stage_overlaps import (
+    PRODUCTION_POLICY_INPUTS,
+    derive_repository_audit,
+    effective_semantic_entries,
+)
+from conversion_pipeline import (
     StagedReferenceConverter,
-    convert_with_longest_match,
     effective_phrase_entries,
 )
 from test_fonts import Shaper, normalize_actual, read_tsv
@@ -56,18 +61,34 @@ def reference_data(code: str, base_cmap: dict[int, str]):
     stage_characters = dict(
         read_tsv(ROOT / "rules" / "ST" / "characters.tsv")
     )
-    override_path = ROOT / "rules" / code / "overrides.tsv"
-    overrides = read_tsv(override_path) if override_path.exists() else []
-    semantic_stage_entries = [
-        (
-            source,
-            convert_with_longest_match(
-                source,
-                stage_entries,
-                stage_characters,
-            ),
+    unsupported_stage_characters = dict(
+        read_tsv(
+            ROOT / "rules" / "ST" / "unsupported-characters.tsv"
         )
-        for source, _ in overrides
+    )
+    override_path = ROOT / "rules" / code / "overrides.tsv"
+    manual_overrides = (
+        read_tsv(override_path) if override_path.exists() else []
+    )
+    overlap_audit = derive_repository_audit()
+    overrides = effective_semantic_entries(overlap_audit)
+    require(
+        overrides[: len(manual_overrides)] == manual_overrides,
+        "effective semantic policy precedence drift",
+    )
+    (
+        direct_character_entries,
+        semantic_phrase_overrides,
+    ) = partition_semantic_overrides(
+        overrides,
+        stage_phrase_entries=stage_entries,
+        stage_character_rules=stage_characters,
+        unsupported_stage_character_rules=unsupported_stage_characters,
+        base_cmap=base_cmap,
+    )
+    semantic_stage_entries = [
+        (source, intermediate)
+        for source, _, intermediate in semantic_phrase_overrides
     ]
     effective_stage = effective_phrase_entries(
         stage_entries,
@@ -78,10 +99,7 @@ def reference_data(code: str, base_cmap: dict[int, str]):
     )
     regional_overrides = [
         (intermediate, target)
-        for (_, target), (_, intermediate) in zip(
-            overrides,
-            semantic_stage_entries,
-        )
+        for _, target, intermediate in semantic_phrase_overrides
     ]
     effective_regional = effective_phrase_entries(
         regional_entries,
@@ -107,6 +125,8 @@ def reference_data(code: str, base_cmap: dict[int, str]):
     fallback_characters = dict(
         read_tsv(ROOT / "rules" / code / "fallback-characters.tsv")
     )
+    direct_character_rules = dict(direct_character_entries)
+    fallback_characters.update(direct_character_rules)
     direct_final_characters = {
         source: target
         for source, target in fallback_characters.items()
@@ -115,6 +135,7 @@ def reference_data(code: str, base_cmap: dict[int, str]):
             or ord(stage_characters.get(source, source)) not in base_cmap
         )
     }
+    direct_final_characters.update(direct_character_rules)
     return {
         "stage_entries": effective_stage,
         "stage_characters": stage_characters,
@@ -124,6 +145,8 @@ def reference_data(code: str, base_cmap: dict[int, str]):
         "direct_final_characters": direct_final_characters,
         "regression_entries": regression_entries,
         "overrides": overrides,
+        "manual_overrides": manual_overrides,
+        "stage_overlap_bridges": list(overlap_audit.bridge_entries),
         "fallback_characters": fallback_characters,
     }
 
@@ -169,7 +192,15 @@ def main() -> None:
             source for source, _ in data["regression_entries"]
         ] + [source for source, _ in data["overrides"]]
         sources = []
-        for _ in range(args.cases):
+        seen_sources = set()
+        candidate_cases = 0
+        duplicate_candidates = 0
+        max_candidates = max(args.cases * 100, args.cases + 1000)
+        while len(sources) < args.cases:
+            require(
+                candidate_cases < max_candidates,
+                f"{code}: could not generate {args.cases} unique cases",
+            )
             pieces = [
                 randomizer.choice(phrase_sources)
                 for _ in range(randomizer.randint(1, 4))
@@ -177,6 +208,11 @@ def main() -> None:
             sentence = pieces[0]
             for piece in pieces[1:]:
                 sentence += randomizer.choice(SEPARATORS) + piece
+            candidate_cases += 1
+            if sentence in seen_sources:
+                duplicate_candidates += 1
+                continue
+            seen_sources.add(sentence)
             sources.append(sentence)
 
         font_path = ROOT / "dist" / FONT_FILES[code]
@@ -261,9 +297,17 @@ def main() -> None:
         )
         results[code] = {
             "generated_cases": args.cases,
+            "candidate_cases": candidate_cases,
+            "unique_checked_inputs": len(seen_sources),
+            "duplicate_candidates": duplicate_candidates,
             "checked_cases": checked,
             "skipped_missing_glyphs": skipped,
-            "semantic_override_rules": len(data["overrides"]),
+            "manual_semantic_override_rules": len(
+                data["manual_overrides"]
+            ),
+            "stage_overlap_bridge_rules": len(
+                data["stage_overlap_bridges"]
+            ),
             "failures": 0,
         }
         print(f"{code}: PASS ({checked} frozen contextual cases)")
@@ -295,7 +339,7 @@ def main() -> None:
         for label, path in rule_paths.items()
     }
     report = {
-        "schema_version": 2,
+        "schema_version": 3,
         "status": "passed",
         "seed": args.seed,
         "opencc_commit": sources_lock["opencc"]["commit"],
@@ -329,10 +373,21 @@ def main() -> None:
                     ROOT / "scripts" / "build_fonts.py",
                     "scripts/build_fonts.py",
                 ),
+                "conversion_pipeline": artifact(
+                    ROOT / "scripts" / "conversion_pipeline.py",
+                    "scripts/conversion_pipeline.py",
+                ),
                 "test_fonts": artifact(
                     ROOT / "scripts" / "test_fonts.py",
                     "scripts/test_fonts.py",
                 ),
+            },
+            "production_policy_inputs": {
+                relative_path: artifact(
+                    ROOT / relative_path,
+                    relative_path,
+                )
+                for relative_path in PRODUCTION_POLICY_INPUTS
             },
             "font": font_record,
             "base_font": base_font_record,

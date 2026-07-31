@@ -1,0 +1,104 @@
+# id	variant	source	expected	category	reference	rationale
+opencc-1467-network	TWP	互联网络	網際網路	segmentation	https://github.com/BYVoid/OpenCC/issues/1467	不得在網際網路後殘留多餘的「絡」
+opencc-1467-flash	TWP	快闪存储器	快閃記憶體	segmentation	https://github.com/BYVoid/OpenCC/issues/1467	不得重複「快」或殘留「儲器」
+opencc-1304-only	TWP	是只有一个	是只有一個	context	https://github.com/BYVoid/OpenCC/issues/1304	副詞「只有」不可轉成量詞「隻有」
+opencc-1304-but-only	TWP	可是只有他	可是只有他	context	https://github.com/BYVoid/OpenCC/issues/1304	長語境中的「只有」仍須保持副詞
+opencc-1277-many-cats	TWP	一只只小猫	一隻隻小貓	context	https://github.com/BYVoid/OpenCC/issues/1277	疊量詞第二個「只」也須轉為「隻」
+opencc-1277-only-cost	TWP	一只只要十元	一隻只要十元	context	https://github.com/BYVoid/OpenCC/issues/1277	「只要」是副詞，不可變成疊量詞
+opencc-1277-quotes	TWP	“……”	「……」	punctuation	https://github.com/BYVoid/OpenCC/issues/1277	台灣字幕採直角引號
+opencc-1277-dangdang-brand	TWP	当当网	當當網	context	https://github.com/BYVoid/OpenCC/issues/1277	品牌名稱不可誤作擬聲詞
+opencc-1277-dangdang-sound	TWP	当当响	噹噹響	context	https://github.com/BYVoid/OpenCC/issues/1277	擬聲語境仍須使用「噹」
+opencc-984-rinse	TWP	清水一冲	清水一沖	context	https://github.com/BYVoid/OpenCC/issues/984	沖洗不可誤作衝撞
+opencc-949-scrape	TWP	刮去表面	刮去表面	context	https://github.com/BYVoid/OpenCC/issues/949	刮除不可誤作颳風
+opencc-949-wind	TWP	大风刮过	大風颳過	context	https://github.com/BYVoid/OpenCC/issues/949	風的語境須使用「颳」
+opencc-586-happen	TWP	前头发生了什么	前頭發生了什麼	segmentation	https://github.com/BYVoid/OpenCC/issues/586	「發生」不可因前文「頭」誤轉成頭髮
+opencc-1313-baggage	TWP	请托运行李	請託運行李	segmentation	https://github.com/BYVoid/OpenCC/issues/1313	託運不可被拆成「託執行」
+opencc-1313-support-candidate	TWP	支持候选人	支持候選人	overconversion	https://github.com/BYVoid/OpenCC/issues/1313	政治支持不可一律改成技術支援
+opencc-1313-support-format	TWP	支持文件格式	支援檔案格式	technology	https://github.com/BYVoid/OpenCC/issues/1313	軟體格式相容性採「支援」
+opencc-1313-diplomatic-document	TWP	这是外交文件	這是外交文件	overconversion	https://github.com/BYVoid/OpenCC/issues/1313	公文文件不可一律改成檔案
+opencc-1313-upload-video	TWP	上传视频文件	上傳影片檔案	technology	https://github.com/BYVoid/OpenCC/issues/1313	軟體檔案語境採「檔案」
+opencc-1313-application-process	TWP	申请程序	申請程序	overconversion	https://github.com/BYVoid/OpenCC/issues/1313	申請程序不可改成程式
+opencc-1313-application-program	TWP	应用程序崩溃	應用程式崩潰	technology	https://github.com/BYVoid/OpenCC/issues/1313	application program 採「應用程式」
+opencc-1313-roadblock	TWP	设置路障	設置路障	overconversion	https://github.com/BYVoid/OpenCC/issues/1313	實體設置不可改成軟體設定
+opencc-1313-system-settings	TWP	系统设置	系統設定	technology	https://github.com/BYVoid/OpenCC/issues/1313	軟體 settings 採「設定」
+opencc-1313-residential-community	TWP	住宅社区	住宅社區	overconversion	https://github.com/BYVoid/OpenCC/issues/1313	實體社區不可改成社群
+opencc-1313-developer-community	TWP	开发者社区	開發者社群	online	https://github.com/BYVoid/OpenCC/issues/1313	線上 community 採「社群」
+opencc-1313-scientific-data	TWP	实验数据	實驗數據	science	https://github.com/BYVoid/OpenCC/issues/1313	科學數據不可一律改成資料
+opencc-1313-data-type	TWP	数据类型	資料型別	technology	https://github.com/BYVoid/OpenCC/issues/1313	程式資料型別採台灣科技用語
+opencc-1313-celestial-motion	TWP	日月运行不息	日月運行不息	overconversion	https://github.com/BYVoid/OpenCC/issues/1313	天體運行不可改成執行
+opencc-1313-system-operation	TWP	系统运行	系統運作	technology	https://github.com/BYVoid/OpenCC/issues/1313	系統 operation 採「運作」
+opencc-1313-train-operation	TWP	列车运行	列車行駛	transport	https://github.com/BYVoid/OpenCC/issues/1313	列車運行採台灣常用的「行駛」
+swei-2-rotate	TWP	旋转	旋轉	competitor-regression	https://github.com/max32002/swei-fan-sans/issues/2	避免競品曾回報的旋字錯映射
+opencc-pr-1075-ten-thousand-li	TWP	几万里	幾萬里	context	https://github.com/BYVoid/OpenCC/pull/1075	數量詞「幾」在里程語境不可誤作「几」
+opencc-pr-1075-thousand-li	TWP	几千里	幾千里	context	https://github.com/BYVoid/OpenCC/pull/1075	千里語境的「幾」須正確轉換
+opencc-pr-1075-hundred-li	TWP	几百里	幾百里	context	https://github.com/BYVoid/OpenCC/pull/1075	百里語境的「幾」須正確轉換
+opencc-pr-1079-toshiba-medical	TWP	东芝医疗系	東芝醫療系	context	https://github.com/BYVoid/OpenCC/pull/1079	專名中的「芝」不可受歧義字詞干擾
+opencc-pr-1079-cloud-high	TWP	干云蔽日	干雲蔽日	context	https://github.com/BYVoid/OpenCC/pull/1079	「干雲」不可誤轉成乾或幹
+opencc-pr-1079-remnant-ink	TWP	断纸余墨	斷紙餘墨	context	https://github.com/BYVoid/OpenCC/pull/1079	剩餘之義須使用「餘」
+opencc-pr-1079-destroy-abandon	TWP	毁弃	毀棄	context	https://github.com/BYVoid/OpenCC/pull/1079	「毀棄」不得誤用異體字
+opencc-pr-1090-console	TWP	控制台	控制台	overconversion	https://github.com/BYVoid/OpenCC/pull/1090	一般控制台不可一律區域化成控制臺
+opencc-pr-1094-unlucky	TWP	倒霉	倒霉	overconversion	https://github.com/BYVoid/OpenCC/pull/1094	「倒霉」不可過度異體化
+opencc-pr-1096-stardew-valley	TWP	星露谷物语	星露谷物語	proper-noun	https://github.com/BYVoid/OpenCC/pull/1096	遊戲名稱須保留「露」並轉換「物語」
+opencc-pr-1097-text	TWP	文本	文本	overconversion	https://github.com/BYVoid/OpenCC/pull/1097	「文本」在無更多語境時不可一律改成「文字」
+opencc-pr-1100-mobile-material	TWP	移动资料	移動資料	overconversion	https://github.com/BYVoid/OpenCC/pull/1100	移動中的資料不可誤作行動資料
+opencc-pr-1100-mobile-data	TWP	移动数据	行動數據	technology	https://github.com/BYVoid/OpenCC/pull/1100	行動通訊的 mobile data 採「行動數據」
+opencc-pr-1100-big-data	TWP	大数据	大數據	technology	https://github.com/BYVoid/OpenCC/pull/1100	大數據術語不可一律改成大資料
+opencc-pr-1122-backpack	TWP	背包	背包	overconversion	https://github.com/BYVoid/OpenCC/pull/1122	名詞「背包」不可改成動作字「揹包」
+opencc-pr-1122-bear-burden	TWP	背包袱	揹包袱	context	https://github.com/BYVoid/OpenCC/pull/1122	動作「揹包袱」須使用「揹」
+opencc-pr-1123-chant-buddha	TWP	念佛	念佛	overconversion	https://github.com/BYVoid/OpenCC/pull/1123	佛教用語「念佛」不可誤作「唸佛」
+opencc-pr-1140-hydrotreating	TWP	加氢精制	加氫精製	context	https://github.com/BYVoid/OpenCC/pull/1140	工業製程中的「精製」須正確轉換
+opencc-pr-1140-steelmaking	TWP	炼钢	煉鋼	context	https://github.com/BYVoid/OpenCC/pull/1140	冶煉語境須使用「煉」
+opencc-pr-1140-not-clean	TWP	没干净	沒乾淨	context	https://github.com/BYVoid/OpenCC/pull/1140	乾淨語境須使用「乾」
+opencc-pr-1140-iwate	TWP	岩手县	岩手縣	proper-noun	https://github.com/BYVoid/OpenCC/pull/1140	日本行政區名稱須正確轉換「縣」
+opencc-pr-1140-bucket	TWP	铲斗	鏟斗	context	https://github.com/BYVoid/OpenCC/pull/1140	機具名「鏟斗」不可誤作鬥爭之「鬥」
+opencc-pr-1162-approved	TWP	本次会议一致通过。	本次會議一致通過。	overconversion	https://github.com/BYVoid/OpenCC/pull/1162	議決「通過」不可一律改成「透過」
+opencc-pr-1171-legal-procedures	TWP	司法程序、诉讼程序、正当程序	司法程序、訴訟程序、正當程序	legal	https://github.com/BYVoid/OpenCC/pull/1171	法律程序不可誤轉成電腦程式
+opencc-pr-1181-ethernet-variants	TWP	以太网 以太网络 以太网路	乙太網路 乙太網路 乙太網路	technology	https://github.com/BYVoid/OpenCC/pull/1181	Ethernet 的三種簡體輸入須統一成「乙太網路」
+opencc-pr-1191-ethernet-router	TWP	以太网路由器	乙太網路路由器	technology	https://github.com/BYVoid/OpenCC/pull/1191	乙太網路複合詞不得在分詞邊界漏轉
+opencc-pr-1189-zipper	TWP	拉链 拉链工程	拉鏈 拉鏈工程	context	https://github.com/BYVoid/OpenCC/pull/1189	拉鏈及其複合詞須使用金字旁「鏈」
+opencc-pr-1405-support-tray	TWP	托着茶托	托著茶托	context	https://github.com/BYVoid/OpenCC/pull/1405	承托動作與茶托名詞不可過度改成「託」
+opencc-pr-1405-entrust-letter	TWP	委托书	委託書	context	https://github.com/BYVoid/OpenCC/pull/1405	委託語境須使用言字旁「託」
+opencc-pr-1405-entrust-object	TWP	托物寓兴	託物寓興	context	https://github.com/BYVoid/OpenCC/pull/1405	寄託語義須使用「託」且正確轉換「興」
+opencc-pr-1410-millet-dream	TWP	黄粱美梦	黃粱美夢	orthography	https://github.com/BYVoid/OpenCC/pull/1410	成語須作「黃粱美夢」，不可誤作黃梁或黃樑
+opencc-commit-773a9e1-chip-area	TWP	芯片面积	晶片面積	segmentation	https://github.com/BYVoid/OpenCC/commit/773a9e11d049590db0e6384b964ea915d64b627e	「芯片」須先成詞，避免被後接的「片面」切斷
+opencc-1253-flood-discharge	TWP	泄洪	洩洪	context	https://github.com/BYVoid/OpenCC/issues/1253	人為排水的「洩洪」須使用水字旁「洩」
+opencc-1253-vent-emotion	TWP	发泄情绪	發洩情緒	context	https://github.com/BYVoid/OpenCC/issues/1253	情緒發洩語境須使用「洩」
+opencc-1253-secret-leak	TWP	机密外泄	機密外洩	context	https://github.com/BYVoid/OpenCC/issues/1253	機密外洩的人為結果須使用「洩」
+opencc-1252-spinach-stem	TWP	波棱	波稜	context	https://github.com/BYVoid/OpenCC/issues/1252	植物名中的「棱」須轉為「稜」
+opencc-1252-spinach	TWP	菠棱菜	菠稜菜	context	https://github.com/BYVoid/OpenCC/issues/1252	菠稜菜的植物名用字須正確
+opencc-1174-bnf	TWP	巴科斯范式	巴科斯範式	overconversion	https://github.com/BYVoid/OpenCC/issues/1174	BNF 的 form 是「範式」，不可誤作正規化
+opencc-1174-cnf	TWP	合取范式	合取範式	overconversion	https://github.com/BYVoid/OpenCC/issues/1174	CNF 的 normal form 須保留「範式」
+opencc-1174-dnf	TWP	析取范式	析取範式	overconversion	https://github.com/BYVoid/OpenCC/issues/1174	DNF 的 normal form 須保留「範式」
+opencc-1174-programming-paradigm	TWP	程序设计范式	程式設計範式	technology	https://github.com/BYVoid/OpenCC/issues/1174	程式設計 paradigm 不可過度正規化
+opencc-1174-paradigm-shift	TWP	范式转移	範式轉移	overconversion	https://github.com/BYVoid/OpenCC/issues/1174	Paradigm shift 不可誤成正規化轉移
+opencc-890-participate	TWP	100人参加了这次活动	100人參加了這次活動	segmentation	https://github.com/BYVoid/OpenCC/issues/890	數字後的「參加」不可誤切成「人蔘加」
+opencc-805-response	TWP	毛宁在同日回应此事称	毛寧在同日回應此事稱	segmentation	https://github.com/BYVoid/OpenCC/issues/805	「同日回應」不可因「日迴」邊界誤轉
+opencc-475-regex	TWP	正则表达式	正規表示式	technology	https://github.com/BYVoid/OpenCC/issues/475	簡體整詞須在分詞後命中台灣用語「正規表示式」
+opencc-257-only	TWP	可是只有他才能完成这个任务	可是只有他才能完成這個任務	context	https://github.com/BYVoid/OpenCC/issues/257	副詞「只有」不可誤轉成量詞「隻有」
+opencc-1253-river-name	TWP	泄水	泄水	proper-noun	https://github.com/BYVoid/OpenCC/issues/1253	古水名「泄水」不可一律改成「洩」
+opencc-1253-surname	TWP	泄柳	泄柳	proper-noun	https://github.com/BYVoid/OpenCC/issues/1253	姓氏「泄柳」不可一律改成「洩」
+opencc-1253-medicine	TWP	泄泻	泄瀉	medicine	https://github.com/BYVoid/OpenCC/issues/1253	中醫病名使用「泄瀉」，不可套用人為發洩語意
+opencc-1253-reduplicated	TWP	泄泄	泄泄	context	https://github.com/BYVoid/OpenCC/issues/1253	「泄泄」有獨立詞義，不可全域改成「洩洩」
+opencc-1253-sluggish	TWP	泄沓	泄沓	context	https://github.com/BYVoid/OpenCC/issues/1253	「泄沓」須保留自然發散字形
+opencc-1253-sluggish-reduplicated	TWP	泄泄沓沓	泄泄沓沓	context	https://github.com/BYVoid/OpenCC/issues/1253	完整疊詞須避免 TWVariants 全域過轉
+opencc-1253-excretion	TWP	排泄	排泄	biology	https://github.com/BYVoid/OpenCC/issues/1253	生物排泄不可誤作人為排水的「排洩」
+opencc-1253-excretory-system	TWP	排泄系统	排泄系統	biology	https://github.com/BYVoid/OpenCC/issues/1253	較長生物詞組也須保留「排泄」
+opencc-1253-gas-leak	TWP	瓦斯外泄	瓦斯外泄	context	https://github.com/BYVoid/OpenCC/issues/1253	瓦斯自然外泄與機密人為外洩須分流
+opencc-1252-dialect-leng	TWP	棱登	棱登	dialect	https://github.com/BYVoid/OpenCC/issues/1252	方言 lēng 音使用「棱」，不可一律改成「稜」
+opencc-1252-dialect-jiaoleng	TWP	焦棱	焦棱	dialect	https://github.com/BYVoid/OpenCC/issues/1252	方言詞「焦棱」須保留「棱」
+opencc-1252-onomatopoeia-puleng	TWP	扑棱	撲棱	onomatopoeia	https://github.com/BYVoid/OpenCC/issues/1252	擬音詞只轉「扑」，不可把「棱」改成「稜」
+opencc-1252-onomatopoeia-cileng	TWP	刺棱	刺棱	onomatopoeia	https://github.com/BYVoid/OpenCC/issues/1252	擬音詞「刺棱」須保留「棱」
+opencc-1252-smolensk	TWP	斯摩棱斯克	斯摩棱斯克	proper-noun	https://github.com/BYVoid/OpenCC/issues/1252	簡體音譯地名不應被機械異體化
+opencc-1252-florence	TWP	佛罗棱萨	佛羅棱薩	proper-noun	https://github.com/BYVoid/OpenCC/issues/1252	音譯地名只做確定簡繁轉換並保留「棱」
+opencc-805-chinese-interview	TWP	接受BBC中文采访时称	接受BBC中文採訪時稱	segmentation	https://github.com/BYVoid/OpenCC/issues/805	「中文採訪」不可被「文采」跨詞邊界遮蔽
+opencc-805-seven-nanometer-process	TWP	七奈米制程	七奈米製程	segmentation	https://github.com/BYVoid/OpenCC/issues/805	「奈米製程」不可被「米制」跨詞邊界遮蔽
+opencc-805-self-made-lithography	TWP	而非中国自制的光刻机	而非中國自製的光刻機	segmentation	https://github.com/BYVoid/OpenCC/issues/805	製造語境的「自製」不可保留成自我控制之「自制」
+opencc-805-self-sufficiency-rate	TWP	中国自制率据估计约90%	中國自製率據估計約90%	segmentation	https://github.com/BYVoid/OpenCC/issues/805	製造自製率須與自制力語境分流
+opencc-591-earthly-branches	TWP	子丑寅卯	子丑寅卯	context	https://github.com/BYVoid/OpenCC/issues/591	地支「丑」不可轉成美醜的「醜」
+opencc-587-tie-hair	TWP	挽发	挽髮	context	https://github.com/BYVoid/OpenCC/issues/587	盤結頭髮的「挽髮」不可輸出成發生之「發」
+opencc-581-only-able	TWP	则是只能	則是只能	context	https://github.com/BYVoid/OpenCC/issues/581	副詞「只能」不可誤作量詞「隻」
+opencc-573-old-fighter	TWP	老斗士	老鬥士	context	https://github.com/BYVoid/OpenCC/issues/573	「鬥士」詞組中的斗須轉成鬥
+opencc-573-great-fighter	TWP	大斗士	大鬥士	context	https://github.com/BYVoid/OpenCC/issues/573	前接形容詞時仍須正確轉換鬥士
+opencc-573-old-combat-master	TWP	老斗师	老鬥師	context	https://github.com/BYVoid/OpenCC/issues/573	「鬥師」詞組中的斗須轉成鬥
+opencc-573-great-combat-master	TWP	大斗师	大鬥師	context	https://github.com/BYVoid/OpenCC/issues/573	較長鬥師語境須避免漏轉
+opencc-907-attack-india	TWP	攻打印度	攻打印度	segmentation	https://github.com/BYVoid/OpenCC/issues/907	「攻打＋印度」不可跨詞誤命中「打印→列印」

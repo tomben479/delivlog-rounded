@@ -16,14 +16,37 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  semantic:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version-file: ".python-version"
+      - run: python scripts/audit_release_consistency.py
+      - run: >-
+          python -I scripts/audit_public_repo.py
+          --tree HEAD
+          --require-worktree-match
+      - run: python scripts/audit_stage_shadows.py --fail-on-review
+      - run: >-
+          python scripts/audit_stage_overlaps.py
+          --fail-on-unclassified-multichar
+
   build:
+    needs: semantic
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
         with:
-          python-version: "3.12"
+          python-version-file: ".python-version"
           cache: pip
           cache-dependency-path: requirements-dev.lock.txt
       - run: python scripts/validate_release_tag.py
@@ -33,6 +56,7 @@ jobs:
       - run: python scripts/fetch_sources.py
       - run: python scripts/reproducibility_gate.py
       - run: python scripts/test_fonts.py
+      - run: python scripts/audit_input_coverage.py
       - run: python scripts/audit_frozen_context.py
       - run: python scripts/run_opencc_gate.py
       - run: >-
@@ -43,6 +67,8 @@ jobs:
           --engine Chromium
           --report reports/browser-report.json
           --harness tests/browser_check.html
+          --manifest tests/engine_cases.json
+          --reference-font sources/jf-openhuninn-2.1.ttf
       - run: python scripts/quality_gate.py
       - run: python scripts/verify_manual_compatibility.py --validate-only
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
@@ -54,13 +80,16 @@ jobs:
             docs/assets/chromium-ci/browser-gate.png
 
   coretext:
+    needs: semantic
     runs-on: macos-15
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
         with:
-          python-version: "3.12"
+          python-version-file: ".python-version"
           cache: pip
           cache-dependency-path: requirements.lock.txt
       - run: >-
@@ -70,25 +99,33 @@ jobs:
       - run: python scripts/reproducibility_gate.py --single
       - run: python scripts/test_fonts.py
       - run: python scripts/audit_frozen_context.py
-      - run: xcrun swift tests/coretext_check.swift reports/coretext-report.json
+      - run: >-
+          xcrun swift tests/coretext_check.swift
+          tests/engine_cases.json
+          reports/coretext-report.json
       - run: >-
           python scripts/finalize_engine_report.py
           --engine CoreText
           --report reports/coretext-report.json
           --harness tests/coretext_check.swift
+          --manifest tests/engine_cases.json
+          --reference-font sources/jf-openhuninn-2.1.ttf
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: coretext-report
           path: reports/coretext-report.json
 
   windows:
+    needs: semantic
     runs-on: windows-2025
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
         with:
-          python-version: "3.12"
+          python-version-file: ".python-version"
           cache: pip
           cache-dependency-path: requirements.lock.txt
       - run: >-
@@ -98,13 +135,22 @@ jobs:
       - run: python scripts/reproducibility_gate.py --single
       - run: python scripts/test_fonts.py
       - run: python scripts/audit_frozen_context.py
+      - run: >-
+          python scripts/generate_engine_fixtures.py
+          --manifest tests/engine_cases.json
+          --output reports/engine_cases.generated.hpp
+      - run: >-
+          python scripts/generate_engine_fixtures.py
+          --manifest tests/engine_cases.json
+          --output reports/engine_cases.generated.hpp
+          --check
       - name: Compile native DirectWrite gate
         shell: cmd
         run: |
           for /f "usebackq tokens=*" %%i in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath`) do set "VSINSTALL=%%i"
           if not defined VSINSTALL exit /b 1
           call "%VSINSTALL%\Common7\Tools\VsDevCmd.bat" -arch=amd64 -host_arch=amd64
-          cl /nologo /EHsc /std:c++17 /utf-8 /permissive- /W4 /WX tests\directwrite_check.cpp /Fe:directwrite_check.exe /link dwrite.lib
+          cl /nologo /EHsc /std:c++17 /utf-8 /permissive- /W4 /WX /Ireports tests\directwrite_check.cpp /Fe:directwrite_check.exe /link dwrite.lib
       - name: Run native DirectWrite gate
         run: >-
           .\directwrite_check.exe
@@ -117,7 +163,10 @@ jobs:
           --engine DirectWrite
           --report reports/directwrite-report.json
           --harness tests/directwrite_check.cpp
+          --manifest tests/engine_cases.json
           --reference-font sources/jf-openhuninn-2.1.ttf
+          --fixture-generator scripts/generate_engine_fixtures.py
+          --generated-fixture reports/engine_cases.generated.hpp
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: directwrite-report

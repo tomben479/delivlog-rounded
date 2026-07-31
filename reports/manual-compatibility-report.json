@@ -1,20 +1,34 @@
 {
   "schema_version": 2,
-  "status": "pending",
-  "date": "2026-07-29",
-  "release_candidate": "1.0.0",
-  "environment": null,
-  "installed_fonts": [],
+  "status": "partial_pass",
+  "date": "2026-07-31",
+  "release_candidate": "1.1.0",
+  "environment": {
+    "os": "macOS 26.5.2 (25F84)",
+    "architecture": "arm64",
+    "application": "剪映",
+    "application_version": "10.9.0",
+    "application_bundle_id": "com.lemon.lvpro"
+  },
+  "installed_fonts": [
+    {
+      "family": "伴旅圓體",
+      "file": "DelivlogRoundedS2T-Regular.ttf",
+      "sha256": "bfb0d91063c25d51dce531fa2c6b981af388f0f83bb7f5e5a3ee9b086173c766",
+      "matches_release_build": true,
+      "installation_scope": "macOS user font library"
+    }
+  ],
   "fixture": {
     "file": "tests/capcut_s2t_fixture.srt",
-    "sha256": "077e366db77ae1b9b98b6d1521dfb7eadf0e190bed8be8b03309b81600ba0b52",
+    "sha256": "5f95ca827690fee0c12ecd73e02ac3e7c1862f212730ec7a9aab22a361bdacfd",
     "workflow": "依發布檢查表，在目標應用程式中驗證最終鎖定字型。"
   },
   "checks": [
     {
       "id": "font-discovery",
-      "status": "pending",
-      "evidence": "待目前版本證據。"
+      "status": "passed",
+      "evidence": "macOS 剪映 10.9.0 可搜尋並套用伴旅圓體；畫面同時顯示簡體來源「默认文本」經字型呈現為「預設文本」。"
     },
     {
       "id": "taiwan-phrase-conversion",
@@ -22,7 +36,8 @@
       "cases": {
         "软件和视频": "軟體和影片",
         "鼠标内存硬盘": "滑鼠記憶體硬碟"
-      }
+      },
+      "evidence": "目前畫面已確認基本簡轉繁；本項保守保留 pending，因完整 fixture 詞組未逐一保存實機畫面。"
     },
     {
       "id": "context-and-wrap",
@@ -33,13 +48,13 @@
     },
     {
       "id": "video-export",
-      "status": "pending",
-      "evidence": "待目前版本證據。"
+      "status": "blocked",
+      "evidence": "目前帳號的剪映字幕／影片匯出受會員資格限制；依使用者指示未進入付費匯出流程。"
     },
     {
       "id": "per-character-animation-export",
       "status": "pending",
-      "evidence": "待目前版本證據。"
+      "evidence": "本次 RC 僅做一次編輯器內字型發現與呈現驗證，未宣告逐字動畫匯出通過。"
     }
   ],
   "platform_matrix": [
@@ -47,15 +62,20 @@
       "id": "macos-jianying",
       "os": "macOS",
       "application": "剪映",
-      "status": "pending",
+      "status": "partial_pass",
+      "os_version": "26.5.2 (25F84)",
+      "architecture": "arm64",
+      "application_version": "10.9.0",
       "checks": {
-        "font-discovery": "pending",
+        "font-discovery": "passed",
         "taiwan-phrase-conversion": "pending",
         "context-and-wrap": "pending",
-        "video-export": "pending",
+        "video-export": "blocked",
         "per-character-animation-export": "pending"
       },
-      "evidence_ids": []
+      "evidence_ids": [
+        "macos-jianying-10.9.0-font-discovery"
+      ]
     },
     {
       "id": "macos-capcut",
@@ -100,9 +120,27 @@
       "evidence_ids": []
     }
   ],
-  "versioned_visual_evidence": [],
+  "versioned_visual_evidence": [
+    {
+      "id": "macos-jianying-10.9.0-font-discovery",
+      "file": "docs/assets/compatibility/1.1.0/macos-jianying-font-discovery.jpg",
+      "sha256": "dfdb0cdd8256c083b32aa1cb94a8b5f7f7bb2e89a4a1088a43027b898d1fbebd",
+      "release_candidate": "1.1.0",
+      "font_sha256": "bfb0d91063c25d51dce531fa2c6b981af388f0f83bb7f5e5a3ee9b086173c766",
+      "historical": false,
+      "captured_at": "2026-07-31T20:18:21+08:00",
+      "check_ids": [
+        "font-discovery"
+      ],
+      "platform_ids": [
+        "macos-jianying"
+      ],
+      "observation": "字體欄顯示伴旅圓體，來源字串「默认文本」在預覽區呈現為「預設文本」。"
+    }
+  ],
   "blockers": [
-    "最終鎖定字型尚待剪映／CapCut 目前版本人工確認。",
-    "macOS／Windows 的剪映與 CapCut 平台矩陣尚待補齊。"
+    "完整 fixture 的台灣用語與自動換行尚待目標應用程式逐項保存證據。",
+    "macOS CapCut、Windows 剪映與 Windows CapCut 平台矩陣尚待補齊。",
+    "目前帳號的剪映影片匯出受會員資格限制；Stable 前仍須補齊影片與逐字動畫匯出。"
   ]
 }

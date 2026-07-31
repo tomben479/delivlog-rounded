@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Bind a native shaping report to the exact locked font binaries."""
+"""Validate engine evidence and bind it to every locked release input."""
 
 from __future__ import annotations
 
@@ -9,10 +9,18 @@ import json
 import platform
 from pathlib import Path
 
+from engine_report_contract import (
+    ContractError,
+    validate_engine_manifest,
+    validate_engine_results,
+)
+
 
 ROOT = Path(__file__).resolve().parent.parent
 LOCK_PATH = ROOT / "build.lock.json"
 SOURCES_LOCK_PATH = ROOT / "sources.lock.json"
+CONTRACT_PATH = ROOT / "scripts" / "engine_report_contract.py"
+DEFAULT_MANIFEST_PATH = ROOT / "tests" / "engine_cases.json"
 
 
 def sha256(path: Path) -> str:
@@ -36,108 +44,22 @@ def is_nonnegative_integer(value: object) -> bool:
     )
 
 
-def validate_directwrite_results(report: dict[str, object]) -> None:
-    results = report.get("results")
-    require(isinstance(results, list), "DirectWrite results are missing")
+def repository_file(path: Path, label: str) -> Path:
+    resolved = path.resolve()
+    require(resolved.is_file(), f"missing {label}: {path}")
     require(
-        len(results) == report["tests"],
-        "DirectWrite result count does not match tests",
+        resolved.is_relative_to(ROOT),
+        f"{label} must be inside the repository",
     )
+    return resolved
 
-    seen = set()
-    feature_coverage: dict[str, set[str]] = {}
-    has_reduction = False
-    has_expansion = False
-    for index, result in enumerate(results):
-        require(
-            isinstance(result, dict),
-            f"DirectWrite result {index} is not an object",
-        )
-        label = result.get("label")
-        feature = result.get("feature")
-        require(
-            isinstance(label, str) and bool(label),
-            f"DirectWrite result {index} has no label",
-        )
-        require(
-            feature in {"liga", "trad", "features-off"},
-            f"DirectWrite result {label} has an invalid feature",
-        )
-        identity = (label, feature)
-        require(
-            identity not in seen,
-            f"duplicate DirectWrite result: {label}/{feature}",
-        )
-        seen.add(identity)
-        feature_coverage.setdefault(label, set()).add(feature)
 
-        for key in (
-            "source_units",
-            "expected_units",
-            "expected_visible_glyphs",
-            "visible_glyphs",
-            "raw_glyphs",
-        ):
-            require(
-                is_nonnegative_integer(result.get(key)),
-                f"DirectWrite result {label}/{feature} has invalid {key}",
-            )
-        require(
-            result["source_units"] > 0,
-            f"DirectWrite result {label}/{feature} has empty source",
-        )
-        require(
-            result["raw_glyphs"] >= result["source_units"],
-            f"DirectWrite result {label}/{feature} lost source glyph slots",
-        )
-        require(
-            result["visible_glyphs"]
-            == result["expected_visible_glyphs"],
-            f"DirectWrite result {label}/{feature} has a count mismatch",
-        )
-        require(
-            result["expected_visible_glyphs"]
-            == result["expected_units"],
-            f"DirectWrite result {label}/{feature} has unstable target glyphs",
-        )
-        for key in (
-            "passed",
-            "glyphs_match",
-            "clusters_preserved",
-            "expected_stable",
-        ):
-            require(
-                isinstance(result.get(key), bool),
-                f"DirectWrite result {label}/{feature} has invalid {key}",
-            )
-            require(
-                result[key],
-                f"DirectWrite result {label}/{feature} did not pass {key}",
-            )
-
-        if feature != "features-off":
-            has_reduction = (
-                has_reduction
-                or result["visible_glyphs"] < result["source_units"]
-            )
-            has_expansion = (
-                has_expansion
-                or result["visible_glyphs"] > result["source_units"]
-            )
-
-    require(
-        feature_coverage.get("features-off-control") == {"features-off"},
-        "DirectWrite features-off control is missing",
-    )
-    for label, features in feature_coverage.items():
-        if label == "features-off-control":
-            continue
-        require(
-            features == {"liga", "trad"},
-            f"DirectWrite result {label} lacks liga/trad parity",
-        )
-    require(has_reduction, "DirectWrite has no length-reduction coverage")
-    require(has_expansion, "DirectWrite has no length-expansion coverage")
+def artifact(path: Path) -> dict[str, object]:
+    return {
+        "path": path.relative_to(ROOT).as_posix(),
+        "sha256": sha256(path),
+        "size": path.stat().st_size,
+    }
 
 
 def require_recorded_platform(engine: str, value: object) -> None:
@@ -157,42 +79,9 @@ def require_recorded_platform(engine: str, value: object) -> None:
         )
 
 
-def main() -> None:
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--engine", required=True)
-    parser.add_argument("--report", type=Path, required=True)
-    parser.add_argument("--harness", type=Path, required=True)
-    parser.add_argument(
-        "--reference-font",
-        type=Path,
-        action="append",
-        default=[],
-    )
-    parser.add_argument("--verify-only", action="store_true")
-    args = parser.parse_args()
-
-    report_path = args.report.resolve()
-    harness_path = args.harness.resolve()
-    require(harness_path.is_file(), f"missing test harness: {args.harness}")
-    require(
-        harness_path.is_relative_to(ROOT),
-        "test harness must be inside the repository",
-    )
-    reference_paths = [path.resolve() for path in args.reference_font]
-    for original, path in zip(args.reference_font, reference_paths):
-        require(path.is_file(), f"missing reference font: {original}")
-        require(
-            path.is_relative_to(ROOT),
-            "reference fonts must be inside the repository",
-        )
-    if args.engine == "DirectWrite":
-        require(
-            len(reference_paths) == 1,
-            "DirectWrite requires exactly one reference font",
-        )
-    report = json.loads(report_path.read_text(encoding="utf-8"))
-    require(report.get("schema_version") == 1, "unsupported report schema")
-    require(report.get("engine") == args.engine, "engine name mismatch")
+def validate_report_status(engine: str, report: dict[str, object]) -> None:
+    require(report.get("schema_version") == 2, "unsupported report schema")
+    require(report.get("engine") == engine, "engine name mismatch")
     require(report.get("status") == "passed", "native engine did not pass")
     require(
         is_nonnegative_integer(report.get("failures"))
@@ -204,14 +93,98 @@ def main() -> None:
         and report["tests"] > 0,
         "native report has no tests",
     )
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser()
+    parser.add_argument(
+        "--engine",
+        choices=("CoreText", "DirectWrite", "Chromium"),
+        required=True,
+    )
+    parser.add_argument("--report", type=Path, required=True)
+    parser.add_argument("--harness", type=Path, required=True)
+    parser.add_argument(
+        "--manifest",
+        type=Path,
+        default=DEFAULT_MANIFEST_PATH,
+    )
+    parser.add_argument(
+        "--reference-font",
+        type=Path,
+        action="append",
+        default=[],
+    )
+    parser.add_argument("--fixture-generator", type=Path)
+    parser.add_argument("--generated-fixture", type=Path)
+    parser.add_argument("--verify-only", action="store_true")
+    args = parser.parse_args()
+
+    report_path = repository_file(args.report, "engine report")
+    harness_path = repository_file(args.harness, "test harness")
+    manifest_path = repository_file(args.manifest, "engine manifest")
+    contract_path = repository_file(CONTRACT_PATH, "engine report contract")
+    reference_paths = [
+        repository_file(path, "reference font")
+        for path in args.reference_font
+    ]
+    require(
+        len(reference_paths) == 1,
+        f"{args.engine} requires exactly one locked reference font",
+    )
+
+    fixture_generator = (
+        repository_file(args.fixture_generator, "fixture generator")
+        if args.fixture_generator is not None
+        else None
+    )
+    generated_fixture = (
+        repository_file(args.generated_fixture, "generated fixture")
+        if args.generated_fixture is not None
+        else None
+    )
     if args.engine == "DirectWrite":
-        validate_directwrite_results(report)
+        require(
+            fixture_generator is not None and generated_fixture is not None,
+            "DirectWrite requires its generator and generated fixture",
+        )
+    else:
+        require(
+            fixture_generator is None and generated_fixture is None,
+            f"{args.engine} does not accept generated DirectWrite fixtures",
+        )
+
+    try:
+        manifest = validate_engine_manifest(
+            json.loads(manifest_path.read_text(encoding="utf-8"))
+        )
+    except (json.JSONDecodeError, ContractError) as error:
+        raise SystemExit(f"engine report gate failed: {error}") from error
+    report_value = json.loads(report_path.read_text(encoding="utf-8"))
+    require(isinstance(report_value, dict), "engine report must be an object")
+    report: dict[str, object] = report_value
+    validate_report_status(args.engine, report)
+    try:
+        validate_engine_results(args.engine, report, manifest)
+    except ContractError as error:
+        raise SystemExit(f"engine report gate failed: {error}") from error
+
+    manifest_hash = sha256(manifest_path)
+    if args.engine == "DirectWrite":
+        require(
+            report.get("fixture_manifest_sha256") == manifest_hash,
+            "DirectWrite generated fixture came from a different manifest",
+        )
+    elif args.engine == "Chromium":
+        require(
+            report.get("reference_font_path") == manifest["reference_font"],
+            "Chromium used a different reference-font path",
+        )
 
     lock = json.loads(LOCK_PATH.read_text(encoding="utf-8"))
     fonts = {}
     for filename, expected in sorted(lock["fonts"].items()):
-        path = ROOT / "dist" / filename
-        require(path.is_file(), f"missing font: {filename}")
+        path = repository_file(ROOT / "dist" / filename, f"font {filename}")
         actual = {
             "sha256": sha256(path),
             "size": path.stat().st_size,
@@ -223,12 +196,17 @@ def main() -> None:
         )
         fonts[filename] = actual
 
-    build_lock_sha256 = sha256(LOCK_PATH)
-    harness = {
-        "path": harness_path.relative_to(ROOT).as_posix(),
-        "sha256": sha256(harness_path),
-        "size": harness_path.stat().st_size,
-    }
+    sources_lock = json.loads(SOURCES_LOCK_PATH.read_text(encoding="utf-8"))
+    expected_source = sources_lock.get("jf_open_huninn")
+    require(
+        isinstance(expected_source, dict),
+        "sources.lock.json has no base-font record",
+    )
+    expected_reference_path = expected_source.get("output")
+    require(
+        manifest["reference_font"] == expected_reference_path,
+        "engine manifest does not name the locked base font",
+    )
     references = {
         path.relative_to(ROOT).as_posix(): {
             "sha256": sha256(path),
@@ -236,48 +214,67 @@ def main() -> None:
         }
         for path in reference_paths
     }
-    sources_lock_sha256 = None
-    if references:
-        sources_lock = json.loads(
-            SOURCES_LOCK_PATH.read_text(encoding="utf-8")
-        )
-        sources_lock_sha256 = sha256(SOURCES_LOCK_PATH)
-        if args.engine == "DirectWrite":
-            expected_source = sources_lock["jf_open_huninn"]
-            expected_path = expected_source["output"]
-            require(
-                set(references) == {expected_path},
-                "DirectWrite reference is not the locked base font",
-            )
-            require(
-                references[expected_path]["sha256"]
-                == expected_source["sha256"],
-                "DirectWrite reference does not match sources.lock.json",
-            )
+    require(
+        set(references) == {expected_reference_path},
+        f"{args.engine} reference is not the locked base font",
+    )
+    require(
+        references[expected_reference_path]["sha256"]
+        == expected_source.get("sha256"),
+        f"{args.engine} reference does not match sources.lock.json",
+    )
+
+    build_lock_sha256 = sha256(LOCK_PATH)
+    sources_lock_sha256 = sha256(SOURCES_LOCK_PATH)
+    harness = artifact(harness_path)
+    manifest_artifact = artifact(manifest_path)
+    report_contract = artifact(contract_path)
+    harness_dependencies = (
+        {"fixture_generator": artifact(fixture_generator)}
+        if fixture_generator is not None
+        else {}
+    )
+    generated_fixtures = (
+        {"directwrite_header": artifact(generated_fixture)}
+        if generated_fixture is not None
+        else {}
+    )
+
     if args.verify_only:
         require_recorded_platform(args.engine, report.get("platform"))
         require(
             report.get("build_lock_sha256") == build_lock_sha256,
             "report build lock binding is stale",
         )
-        require(
-            report.get("fonts") == fonts,
-            "report font binding is stale",
-        )
+        require(report.get("fonts") == fonts, "report font binding is stale")
         require(
             report.get("harness") == harness,
             "report harness binding is stale",
         )
         require(
-            report.get("references", {}) == references,
+            report.get("engine_manifest") == manifest_artifact,
+            "report manifest binding is stale",
+        )
+        require(
+            report.get("report_contract") == report_contract,
+            "report contract binding is stale",
+        )
+        require(
+            report.get("harness_dependencies") == harness_dependencies,
+            "report harness-dependency binding is stale",
+        )
+        require(
+            report.get("generated_fixtures") == generated_fixtures,
+            "report generated-fixture binding is stale",
+        )
+        require(
+            report.get("references") == references,
             "report reference-font binding is stale",
         )
-        if references:
-            require(
-                report.get("sources_lock_sha256")
-                == sources_lock_sha256,
-                "report source lock binding is stale",
-            )
+        require(
+            report.get("sources_lock_sha256") == sources_lock_sha256,
+            "report source-lock binding is stale",
+        )
         print(
             f"ENGINE REPORT VERIFY PASS engine={args.engine} "
             f"tests={report['tests']} fonts={len(fonts)}"
@@ -300,9 +297,12 @@ def main() -> None:
     report["build_lock_sha256"] = build_lock_sha256
     report["fonts"] = fonts
     report["harness"] = harness
-    if references:
-        report["references"] = references
-        report["sources_lock_sha256"] = sources_lock_sha256
+    report["engine_manifest"] = manifest_artifact
+    report["report_contract"] = report_contract
+    report["harness_dependencies"] = harness_dependencies
+    report["generated_fixtures"] = generated_fixtures
+    report["references"] = references
+    report["sources_lock_sha256"] = sources_lock_sha256
     report_path.write_text(
         json.dumps(report, ensure_ascii=False, indent=2, sort_keys=True) + "\n",
         encoding="utf-8",

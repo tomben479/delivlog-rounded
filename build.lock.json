@@ -1,15 +1,15 @@
 {
   "schema_version": 1,
-  "release_python": "3.12",
+  "release_python": "3.12.10",
   "dependencies": {
     "fonttools": "4.60.2",
     "uharfbuzz": "0.51.7"
   },
   "fonts": {
     "DelivlogRoundedS2T-Regular.ttf": {
-      "sha256": "873c5ad765c00b16aa6c6a15c3b6594f7b80713bb06aa9e1bb95c74f3b7d4c1b",
-      "size": 6332940,
-      "glyph_count": 17921
+      "sha256": "bfb0d91063c25d51dce531fa2c6b981af388f0f83bb7f5e5a3ee9b086173c766",
+      "size": 6399824,
+      "glyph_count": 17942
     }
   }
 }

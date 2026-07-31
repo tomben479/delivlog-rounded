@@ -7,8 +7,8 @@
     },
     "build_lock": {
       "path": "build.lock.json",
-      "sha256": "65130d2e046aba3a789bdfe3d1eb1de76a9b8ba120031c40bb11e91c2e4d99c1",
-      "size": 330
+      "sha256": "a4df7a833c9b5566a06b398c393cc9e734471183dfa40a1d5fb5ba057ea90640",
+      "size": 333
     },
     "fallback_characters": {
       "path": "rules/TWP/fallback-characters.tsv",
@@ -17,48 +17,85 @@
       "size": 21174
     },
     "font": {
-      "glyph_count": 17921,
+      "glyph_count": 17942,
       "path": "dist/DelivlogRoundedS2T-Regular.ttf",
-      "sha256": "873c5ad765c00b16aa6c6a15c3b6594f7b80713bb06aa9e1bb95c74f3b7d4c1b",
-      "size": 6332940
+      "sha256": "bfb0d91063c25d51dce531fa2c6b981af388f0f83bb7f5e5a3ee9b086173c766",
+      "size": 6399824
     },
     "harness": {
       "path": "scripts/audit_against_opencc.py",
-      "sha256": "4a663bca5567866830957aa0e39cbe742034e78c38b5ec04edb08de4facf9e68",
-      "size": 21297
+      "sha256": "e54b0dd17c5f33da0fdf412351c6425dd49834253c62fe5f9962390079c66528",
+      "size": 23229
     },
     "harness_dependencies": {
+      "build_fonts": {
+        "path": "scripts/build_fonts.py",
+        "sha256": "45b6448a3b7f52cdc0877bf605e783943efe963d716ecfca1e9b5232f69f728d",
+        "size": 53498
+      },
+      "conversion_pipeline": {
+        "path": "scripts/conversion_pipeline.py",
+        "sha256": "f8ba57c144437197ea5dd799045e7b72407fb8ec98b03e1a6ac2985c61dc756c",
+        "size": 6616
+      },
       "test_fonts": {
         "path": "scripts/test_fonts.py",
-        "sha256": "d6da708de79bc6c742aecb84ab85075bbd89ab7fbea22b7d7344a1e93c69c0ea",
-        "size": 22780
+        "sha256": "fc39208b3e6eeb792027223ccaca7b49275823082c844425576bfadf128bd587",
+        "size": 36612
+      }
+    },
+    "production_policy_inputs": {
+      "scripts/audit_stage_overlaps.py": {
+        "path": "scripts/audit_stage_overlaps.py",
+        "sha256": "6c600191d4f2e4ba3f0afc5968b4c08f256b1aaeddf6d57e239f30cf041b4429",
+        "size": 60331
+      },
+      "scripts/conversion_pipeline.py": {
+        "path": "scripts/conversion_pipeline.py",
+        "sha256": "f8ba57c144437197ea5dd799045e7b72407fb8ec98b03e1a6ac2985c61dc756c",
+        "size": 6616
+      },
+      "tests/direct_character_cases.tsv": {
+        "path": "tests/direct_character_cases.tsv",
+        "sha256": "8701394f54073a83169f63a373f5f963681dffe938fedada7c5602390557b76a",
+        "size": 219
+      },
+      "tests/stage_overlap_cases.tsv": {
+        "path": "tests/stage_overlap_cases.tsv",
+        "sha256": "4defb1dba7fdff1c63e373df029bba1c3e40a83518c2d570e04596397b2e80ec",
+        "size": 5839
+      },
+      "tests/stage_overlap_family_policies.tsv": {
+        "path": "tests/stage_overlap_family_policies.tsv",
+        "sha256": "af1e24a01a78eb26015ec6fba83f8ed1719e792a3e5c69c463f03d3373fd7d04",
+        "size": 14058
       }
     },
     "regression_phrases": {
       "path": "rules/TWP/regression-phrases.tsv",
-      "rules": 49731,
-      "sha256": "a647dc3a6651c88c28af3f4cced2c8aa42c0588aeeffaaa0fe0f9a7d0ad28da8",
-      "size": 1017337
+      "rules": 49775,
+      "sha256": "a4d3591eba2249f3ee608e1199ad66cec25345479b14926049a8993c52a9fdce",
+      "size": 1019062
     },
     "rules_provenance": {
       "path": "rules/provenance.json",
-      "sha256": "7d13a4e7bbc9c1eea635d11013389c9095e7f9194d25e6908e413f4cdf014af6",
+      "sha256": "52e924bacf84943c844d5ca68a5482015dd2922e47793289fb270212bac92a6f",
       "size": 2039
     },
     "semantic_overrides": {
       "path": "rules/TWP/overrides.tsv",
-      "rules": 87,
-      "sha256": "0098870da60c79e45272336b7e2c92bf6e5168e4566cf483f73cdd5ca16ca004",
-      "size": 2190
+      "rules": 484,
+      "sha256": "452870dfbef2da1344e452e454ec2ba7fa633a9aa80fd875005fe288017a3950",
+      "size": 12404
     },
     "sources_lock": {
       "path": "sources.lock.json",
-      "sha256": "933ad699eba11a866928ed5d63d943a52a1829c5f8bb9881538c15560d4c7970",
-      "size": 723
+      "sha256": "bb500a28429f793c8b767a6fa5e4316538370f8dd2e5d72d3a5bb8c29276580e",
+      "size": 1381
     }
   },
   "opencc": {
-    "actual_commit": "fd8e6bfe1a73ada14e9e654b7df27b51c49f6ba2",
+    "actual_commit": "2904aa4dd06df17c538fbeae9f1efa14e25bb4a5",
     "config": {
       "path": "share/opencc/s2twp.json",
       "sha256": "681dd1ff5f3a1efe93a6f56006ee7f58f767fa0366fd3a2ec6165c983e39415d",
@@ -66,11 +103,11 @@
     },
     "executable": {
       "path": "bin/opencc",
-      "sha256": "555d783e16c2522f699fa4797650331fee85fdcf97f18f01d9910cdf85f2b703",
+      "sha256": "c7e35f145be7407ab2fe16799b36ec4ff71aad98b4795862604d04d7bbdfe60d",
       "size": 193224
     },
-    "expected_commit": "fd8e6bfe1a73ada14e9e654b7df27b51c49f6ba2",
-    "locked_version": "1.4.1.dev24+gfd8e6bfe",
+    "expected_commit": "2904aa4dd06df17c538fbeae9f1efa14e25bb4a5",
+    "locked_version": "1.4.1.dev25+g2904aa4",
     "repository": "https://github.com/BYVoid/OpenCC.git",
     "runtime_data": {
       "CJK_Compatibility_Ideographs.ocd2": {
@@ -90,13 +127,13 @@
       },
       "STPhrases_GeneratedFromRegionalPhrases.ocd2": {
         "path": "share/opencc/STPhrases_GeneratedFromRegionalPhrases.ocd2",
-        "sha256": "a0d00a44bf36f008f1cca05e72e059d3c30e1c7b5baa9876efaa93b7707f7ae2",
-        "size": 17878
+        "sha256": "5a267996f83f38580cd745052d7a46d9bbeb37a437c59fc5e52180653b6d106f",
+        "size": 19770
       },
       "TWPhrases.ocd2": {
         "path": "share/opencc/TWPhrases.ocd2",
-        "sha256": "c25566842a8d43f3a137d716ff0b79fa10b929f9b2ed9a0c1246df0cf51c6632",
-        "size": 22385
+        "sha256": "9496953ff01ec48be525292e32dd9b59059370c91d89c36cef753e7a83d73319",
+        "size": 23881
       },
       "TWVariants.ocd2": {
         "path": "share/opencc/TWVariants.ocd2",
@@ -112,7 +149,7 @@
     "runtime_libraries": {
       "libopencc.1.4.1.dylib": {
         "path": "lib/libopencc.1.4.1.dylib",
-        "sha256": "3e141630ccd83c03371097257a4a83239ddb3891125859be0a21dbdfa037959c",
+        "sha256": "d07206e4454e7aa649d8bb565bff19786357756b456b320ad5dcc73ee90f73a0",
         "size": 1009216
       }
     },
@@ -121,7 +158,7 @@
       "sha256": "681dd1ff5f3a1efe93a6f56006ee7f58f767fa0366fd3a2ec6165c983e39415d",
       "size": 1286
     },
-    "source_describe": "ver.1.4.1-24-gfd8e6bf",
+    "source_describe": "ver.1.4.1-25-g2904aa4",
     "source_dictionaries": {
       "CJK_Compatibility_Ideographs.txt": {
         "path": "data/dictionary/CJK_Compatibility_Ideographs.txt",
@@ -140,13 +177,13 @@
       },
       "STPhrases_GeneratedFromRegionalPhrases.txt": {
         "path": "build/data/STPhrases_GeneratedFromRegionalPhrases.txt",
-        "sha256": "2f930dcb336801d69565051dd267b1e8d29bcbe03b79a9cc8bdedc4b67709324",
-        "size": 13791
+        "sha256": "18fc3e611d6a7d4bad260f0812b9960e1ba9c50b1987cf0495c7660c51e36181",
+        "size": 15583
       },
       "TWPhrases.txt": {
         "path": "data/dictionary/TWPhrases.txt",
-        "sha256": "2dfa121ee5d63318fbd0439dd2b49bbd54d10f9bb719753a678258f17f634ef3",
-        "size": 17787
+        "sha256": "463e05cba1a6fec6c59a366069ccde06d17f077cddf423e9e47189a697510bb5",
+        "size": 19292
       },
       "TWVariants.txt": {
         "path": "data/dictionary/TWVariants.txt",
@@ -160,34 +197,36 @@
       }
     },
     "source_worktree_clean": true,
-    "version": "1.4.1.dev24+gfd8e6bf"
+    "version": "1.4.1.dev25+g2904aa4"
   },
   "platform": {
     "fonttools": "4.60.2",
-    "python": "3.12",
+    "python": "3.12.10",
     "uharfbuzz": "0.51.7"
   },
   "profile": "TWP",
   "results": {
     "TWP": {
-      "candidate_cases": 10079,
+      "candidate_cases": 10214,
       "checked_cases": 10000,
-      "duplicate_candidates": 60,
-      "excluded_semantic_override_candidates": 19,
+      "duplicate_candidates": 65,
+      "excluded_semantic_override_candidates": 149,
       "failures": 0,
       "skipped_missing_glyphs": 0,
       "target_checked_cases": 10000,
       "unique_checked_inputs": 10000
     }
   },
-  "schema_version": 2,
+  "schema_version": 3,
   "seed": 20260728,
   "semantic_overrides": {
     "failures": 0,
-    "font_matches_local_policy": 87,
-    "intentional_opencc_divergences": 74,
-    "opencc_baseline_aligned": 13,
-    "tested_rules": 87
+    "font_matches_local_policy": 880,
+    "intentional_opencc_divergences": 446,
+    "manual_rules": 484,
+    "opencc_baseline_aligned": 434,
+    "stage_overlap_bridge_rules": 396,
+    "tested_rules": 880
   },
   "status": "passed"
 }

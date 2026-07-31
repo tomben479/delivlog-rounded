@@ -18,6 +18,12 @@ import fontTools
 import uharfbuzz
 from fontTools.ttLib import TTFont
 
+from build_fonts import partition_semantic_overrides
+from audit_stage_overlaps import (
+    PRODUCTION_POLICY_INPUTS,
+    derive_repository_audit,
+    effective_semantic_entries,
+)
 from test_fonts import Shaper, normalize_actual, read_tsv
 
 
@@ -429,7 +435,34 @@ def main() -> None:
     fallback_entries = read_tsv(fallback_path)
     char_rules = dict(fallback_entries)
     override_path = ROOT / "rules" / PROFILE / "overrides.tsv"
-    override_entries = read_tsv(override_path)
+    manual_override_entries = read_tsv(override_path)
+    overlap_audit = derive_repository_audit()
+    stage_overlap_bridges = list(overlap_audit.bridge_entries)
+    override_entries = effective_semantic_entries(overlap_audit)
+    require(
+        override_entries[: len(manual_override_entries)]
+        == manual_override_entries,
+        "effective semantic policy precedence drift",
+    )
+    stage_entries = read_tsv(ROOT / "rules" / "ST" / "phrases.tsv")
+    stage_character_rules = dict(
+        read_tsv(ROOT / "rules" / "ST" / "characters.tsv")
+    )
+    unsupported_stage_character_rules = dict(
+        read_tsv(
+            ROOT / "rules" / "ST" / "unsupported-characters.tsv"
+        )
+    )
+    direct_character_entries, _ = partition_semantic_overrides(
+        override_entries,
+        stage_phrase_entries=stage_entries,
+        stage_character_rules=stage_character_rules,
+        unsupported_stage_character_rules=(
+            unsupported_stage_character_rules
+        ),
+        base_cmap=base_cmap,
+    )
+    char_rules.update(dict(direct_character_entries))
     override_sources = [source for source, _ in override_entries]
     regression_path = (
         ROOT / "rules" / PROFILE / "regression-phrases.tsv"
@@ -551,12 +584,12 @@ def main() -> None:
     base_shaper.close()
     harness_path = Path(__file__).resolve()
     report = {
-        "schema_version": 2,
+        "schema_version": 3,
         "status": "passed",
         "profile": PROFILE,
         "seed": args.seed,
         "platform": {
-            "python": ".".join(platform.python_version().split(".")[:2]),
+            "python": platform.python_version(),
             "fonttools": fontTools.__version__,
             "uharfbuzz": uharfbuzz.__version__,
         },
@@ -598,9 +631,24 @@ def main() -> None:
                     override_path,
                     f"rules/{PROFILE}/overrides.tsv",
                 ),
-                "rules": len(override_entries),
+                "rules": len(manual_override_entries),
+            },
+            "production_policy_inputs": {
+                relative_path: artifact(
+                    ROOT / relative_path,
+                    relative_path,
+                )
+                for relative_path in PRODUCTION_POLICY_INPUTS
             },
             "harness_dependencies": {
+                "build_fonts": artifact(
+                    ROOT / "scripts" / "build_fonts.py",
+                    "scripts/build_fonts.py",
+                ),
+                "conversion_pipeline": artifact(
+                    ROOT / "scripts" / "conversion_pipeline.py",
+                    "scripts/conversion_pipeline.py",
+                ),
                 "test_fonts": artifact(
                     ROOT / "scripts" / "test_fonts.py",
                     "scripts/test_fonts.py",
@@ -624,6 +672,8 @@ def main() -> None:
         },
         "semantic_overrides": {
             "tested_rules": len(override_entries),
+            "manual_rules": len(manual_override_entries),
+            "stage_overlap_bridge_rules": len(stage_overlap_bridges),
             "font_matches_local_policy": len(override_entries),
             "opencc_baseline_aligned": opencc_aligned,
             "intentional_opencc_divergences": intentional_divergences,

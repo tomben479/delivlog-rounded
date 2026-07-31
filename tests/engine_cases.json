@@ -1,0 +1,561 @@
+{
+  "schema_version": 1,
+  "reference_font": "sources/jf-openhuninn-2.1.ttf",
+  "native": {
+    "features": [
+      "liga",
+      "trad"
+    ],
+    "cases": [
+      {
+        "id": "context-hair",
+        "source": "太后的头发很干燥",
+        "expected": "太后的頭髮很乾燥",
+        "expected_glyphs": [
+          "uni592A",
+          "uni540E",
+          "uni7684",
+          "uni982D",
+          "uni9AEE",
+          "uni5F88",
+          "uni4E7E",
+          "uni71E5"
+        ]
+      },
+      {
+        "id": "context-empress",
+        "source": "皇后站在后面",
+        "expected": "皇后站在後面",
+        "expected_glyphs": [
+          "uni7687",
+          "uni540E",
+          "uni7AD9",
+          "uni5728",
+          "uni5F8C",
+          "uni9762"
+        ]
+      },
+      {
+        "id": "software-video",
+        "source": "软件和视频",
+        "expected": "軟體和影片",
+        "expected_glyphs": [
+          "uni8EDF",
+          "uni9AD4",
+          "uni548C",
+          "uni5F71",
+          "uni7247"
+        ]
+      },
+      {
+        "id": "tech-terms",
+        "source": "鼠标内存硬盘",
+        "expected": "滑鼠記憶體硬碟",
+        "expected_glyphs": [
+          "uni6ED1",
+          "uni9F20",
+          "uni8A18",
+          "uni61B6",
+          "uni9AD4",
+          "uni786C",
+          "uni789F"
+        ]
+      },
+      {
+        "id": "national-representative",
+        "source": "全国不分区代表",
+        "expected": "全國不分區代表",
+        "expected_glyphs": [
+          "uni5168",
+          "uni570B",
+          "uni4E0D",
+          "uni5206",
+          "uni5340",
+          "uni4EE3",
+          "uni8868"
+        ]
+      },
+      {
+        "id": "constitution",
+        "source": "程序修宪",
+        "expected": "程序修憲",
+        "expected_glyphs": [
+          "uni7A0B",
+          "uni5E8F",
+          "uni4FEE",
+          "uni61B2"
+        ]
+      },
+      {
+        "id": "context-window",
+        "source": "窗口杯盏",
+        "expected": "窗口杯盞",
+        "expected_glyphs": [
+          "uni7A97",
+          "uni53E3",
+          "uni676F",
+          "uni76DE"
+        ]
+      },
+      {
+        "id": "context-window-with-boundary",
+        "source": "窗口杯盏 仅作参考",
+        "expected": "窗口杯盞 僅作參考",
+        "expected_glyphs": [
+          "uni7A97",
+          "uni53E3",
+          "uni676F",
+          "uni76DE",
+          "space",
+          "uni50C5",
+          "uni4F5C",
+          "uni53C3",
+          "uni8003"
+        ]
+      },
+      {
+        "id": "subtitle-punctuation",
+        "source": "太后的头发很干燥，窗口杯盏仅作参考。",
+        "expected": "太后的頭髮很乾燥，窗口杯盞僅作參考。",
+        "expected_glyphs": [
+          "uni592A",
+          "uni540E",
+          "uni7684",
+          "uni982D",
+          "uni9AEE",
+          "uni5F88",
+          "uni4E7E",
+          "uni71E5",
+          "uniFF0C",
+          "uni7A97",
+          "uni53E3",
+          "uni676F",
+          "uni76DE",
+          "uni50C5",
+          "uni4F5C",
+          "uni53C3",
+          "uni8003",
+          "uni3002"
+        ]
+      },
+      {
+        "id": "negative-mold",
+        "source": "倒霉",
+        "expected": "倒霉",
+        "expected_glyphs": [
+          "uni5012",
+          "uni9709"
+        ]
+      },
+      {
+        "id": "context-heng",
+        "source": "恒生",
+        "expected": "恒生",
+        "expected_glyphs": [
+          "uni6052",
+          "uni751F"
+        ]
+      },
+      {
+        "id": "scientific-fourier",
+        "source": "傅里叶",
+        "expected": "傅立葉",
+        "expected_glyphs": [
+          "uni5085",
+          "uni7ACB",
+          "uni8449"
+        ]
+      },
+      {
+        "id": "medical-acetaminophen",
+        "source": "对乙酰氨基酚",
+        "expected": "對乙醯胺基酚",
+        "expected_glyphs": [
+          "uni5C0D",
+          "uni4E59",
+          "uni91AF",
+          "uni80FA",
+          "uni57FA",
+          "uni915A"
+        ]
+      },
+      {
+        "id": "length-reduction",
+        "source": "抽动秽语综合征",
+        "expected": "妥瑞氏症",
+        "expected_glyphs": [
+          "uni59A5",
+          "uni745E",
+          "uni6C0F",
+          "uni75C7"
+        ]
+      },
+      {
+        "id": "semantic-process-general",
+        "source": "历史进程",
+        "expected": "歷史進程",
+        "expected_glyphs": [
+          "uni6B77",
+          "uni53F2",
+          "uni9032",
+          "uni7A0B"
+        ]
+      },
+      {
+        "id": "semantic-process-technical",
+        "source": "系统进程管理",
+        "expected": "系統處理程序管理",
+        "expected_glyphs": [
+          "uni7CFB",
+          "uni7D71",
+          "uni8655",
+          "uni7406",
+          "uni7A0B",
+          "uni5E8F",
+          "uni7BA1",
+          "uni7406"
+        ]
+      },
+      {
+        "id": "semantic-image-general",
+        "source": "镜像对称",
+        "expected": "鏡像對稱",
+        "expected_glyphs": [
+          "uni93E1",
+          "uni50CF",
+          "uni5C0D",
+          "uni7A31"
+        ]
+      },
+      {
+        "id": "semantic-extension-general",
+        "source": "扩展国际市场",
+        "expected": "擴展國際市場",
+        "expected_glyphs": [
+          "uni64F4",
+          "uni5C55",
+          "uni570B",
+          "uni969B",
+          "uni5E02",
+          "uni5834"
+        ]
+      },
+      {
+        "id": "semantic-global-general",
+        "source": "纵观全局",
+        "expected": "縱觀全局",
+        "expected_glyphs": [
+          "uni7E31",
+          "uni89C0",
+          "uni5168",
+          "uni5C40"
+        ]
+      },
+      {
+        "id": "semantic-compound",
+        "source": "激活智能手机账户",
+        "expected": "啟用智慧型手機帳戶",
+        "expected_glyphs": [
+          "uni555F",
+          "uni7528",
+          "uni667A",
+          "uni6167",
+          "uni578B",
+          "uni624B",
+          "uni6A5F",
+          "uni5E33",
+          "uni6236"
+        ]
+      },
+      {
+        "id": "opencc-1467-network",
+        "source": "互联网络",
+        "expected": "網際網路",
+        "expected_glyphs": [
+          "uni7DB2",
+          "uni969B",
+          "uni7DB2",
+          "uni8DEF"
+        ]
+      },
+      {
+        "id": "opencc-1467-flash",
+        "source": "快闪存储器",
+        "expected": "快閃記憶體",
+        "expected_glyphs": [
+          "uni5FEB",
+          "uni9583",
+          "uni8A18",
+          "uni61B6",
+          "uni9AD4"
+        ]
+      },
+      {
+        "id": "context-only",
+        "source": "可是只有他",
+        "expected": "可是只有他",
+        "expected_glyphs": [
+          "uni53EF",
+          "uni662F",
+          "uni53EA",
+          "uni6709",
+          "uni4ED6"
+        ]
+      },
+      {
+        "id": "context-happen",
+        "source": "前头发生了什么",
+        "expected": "前頭發生了什麼",
+        "expected_glyphs": [
+          "uni524D",
+          "uni982D",
+          "uni767C",
+          "uni751F",
+          "uni4E86",
+          "uni4EC0",
+          "uni9EBC"
+        ]
+      },
+      {
+        "id": "missing-input-three",
+        "source": "叁万元",
+        "expected": "參萬元",
+        "expected_glyphs": [
+          "uni53C3",
+          "uni842C",
+          "uni5143"
+        ]
+      },
+      {
+        "id": "semantic-baggage",
+        "source": "托运行李",
+        "expected": "託運行李",
+        "expected_glyphs": [
+          "uni8A17",
+          "uni904B",
+          "uni884C",
+          "uni674E"
+        ]
+      },
+      {
+        "id": "semantic-export",
+        "source": "导出字幕文件",
+        "expected": "匯出字幕檔案",
+        "expected_glyphs": [
+          "uni532F",
+          "uni51FA",
+          "uni5B57",
+          "uni5E55",
+          "uni6A94",
+          "uni6848"
+        ]
+      },
+      {
+        "id": "semantic-support-general",
+        "source": "支持候选人",
+        "expected": "支持候選人",
+        "expected_glyphs": [
+          "uni652F",
+          "uni6301",
+          "uni5019",
+          "uni9078",
+          "uni4EBA"
+        ]
+      },
+      {
+        "id": "semantic-system-operation",
+        "source": "系统运行",
+        "expected": "系統運作",
+        "expected_glyphs": [
+          "uni7CFB",
+          "uni7D71",
+          "uni904B",
+          "uni4F5C"
+        ]
+      },
+      {
+        "id": "taiwan-quotes",
+        "source": "“……”",
+        "expected": "「……」",
+        "expected_glyphs": [
+          "uni300C",
+          "ellipsis",
+          "ellipsis",
+          "uni300D"
+        ]
+      }
+    ],
+    "required_conversion_control": {
+      "id": "required-conversion-control",
+      "source": "软件和视频",
+      "expected": "軟體和影片",
+      "expected_glyphs": [
+        "uni8EDF",
+        "uni9AD4",
+        "uni548C",
+        "uni5F71",
+        "uni7247"
+      ]
+    },
+    "coretext_line_break_cases": [
+      {
+        "id": "context-hair-line-breaks",
+        "source": "太后的头发很干燥",
+        "widths": [
+          72,
+          108,
+          144,
+          180
+        ]
+      }
+    ]
+  },
+  "chromium": {
+    "features": [
+      "Required",
+      "Liga",
+      "Trad"
+    ],
+    "modes": [
+      {
+        "id": "normal",
+        "label": "normal",
+        "letter_spacing_px": 0,
+        "references": []
+      },
+      {
+        "id": "letter-spacing",
+        "label": "letter-spacing 2px",
+        "letter_spacing_px": 2,
+        "references": [
+          "https://github.com/ayaka14732/FanWunMing/issues/9",
+          "https://github.com/ayaka14732/FanWunMing/issues/22"
+        ]
+      }
+    ],
+    "cases": [
+      {
+        "id": "subtitle-punctuation-long",
+        "source": "太后的头发很干燥，窗口杯盏仅作参考。",
+        "expected": "太后的頭髮很乾燥，窗口杯盞僅作參考。",
+        "references": []
+      },
+      {
+        "id": "software-video",
+        "source": "软件和视频",
+        "expected": "軟體和影片",
+        "references": []
+      },
+      {
+        "id": "national-representative",
+        "source": "全国不分区代表",
+        "expected": "全國不分區代表",
+        "references": []
+      },
+      {
+        "id": "semantic-process-technical",
+        "source": "系统进程管理",
+        "expected": "系統處理程序管理",
+        "references": []
+      },
+      {
+        "id": "semantic-image-general",
+        "source": "镜像对称",
+        "expected": "鏡像對稱",
+        "references": []
+      },
+      {
+        "id": "semantic-image-technical",
+        "source": "系统镜像",
+        "expected": "系統映像",
+        "references": []
+      },
+      {
+        "id": "semantic-compound",
+        "source": "激活智能手机账户",
+        "expected": "啟用智慧型手機帳戶",
+        "references": []
+      },
+      {
+        "id": "length-reduction",
+        "source": "抽动秽语综合征",
+        "expected": "妥瑞氏症",
+        "references": []
+      },
+      {
+        "id": "ellipsis-quotes",
+        "source": "“省略……”",
+        "expected": "「省略……」",
+        "references": [
+          "https://github.com/ayaka14732/FanWunMing/issues/23",
+          "https://github.com/BYVoid/OpenCC/issues/1277"
+        ]
+      }
+    ],
+    "layout_contract": {
+      "probe_width_px": 360,
+      "line_boundary_model": "proportional-nearest-source-cluster-v1",
+      "minimum_pixel_similarity": 0.985,
+      "maximum_width_difference_px": 0.5,
+      "maximum_range_difference_px": 0.5,
+      "letter_spacing_delta_tolerance_px": 0.5
+    },
+    "cross_script_diagnostics": {
+      "mode": {
+        "id": "cross-script",
+        "label": "cross-script",
+        "letter_spacing_px": 0,
+        "references": []
+      },
+      "reason": "Chromium may itemize Latin and Han into separate shaping runs; OpenType contextual substitutions cannot match across a run boundary.",
+      "cases": [
+        {
+          "id": "latin-u-disk",
+          "source": "U盘",
+          "expected": "隨身碟",
+          "run_boundary_fallback": "U盤",
+          "references": []
+        },
+        {
+          "id": "latin-b-ultrasound",
+          "source": "B超",
+          "expected": "超音波",
+          "run_boundary_fallback": "B超",
+          "references": []
+        },
+        {
+          "id": "latin-pn-junction",
+          "source": "PN结",
+          "expected": "PN接面",
+          "run_boundary_fallback": "PN結",
+          "references": []
+        },
+        {
+          "id": "latin-sql-injection",
+          "source": "SQL注入攻击",
+          "expected": "SQL隱碼攻擊",
+          "run_boundary_fallback": "SQL注入攻擊",
+          "references": []
+        }
+      ]
+    },
+    "required_conversion_control": {
+      "id": "required-conversion-control",
+      "source": "软件和视频",
+      "expected": "軟體和影片"
+    },
+    "competitor_incident_references": {
+      "punctuation_after_ellipsis": [
+        "https://github.com/ayaka14732/FanWunMing/issues/23"
+      ],
+      "letter_spacing": [
+        "https://github.com/ayaka14732/FanWunMing/issues/9",
+        "https://github.com/ayaka14732/FanWunMing/issues/22"
+      ],
+      "line_breaking": [
+        "https://github.com/ayaka14732/FanWunMing/issues/13",
+        "https://github.com/ayaka14732/FanWunHak/issues/1"
+      ]
+    }
+  }
+}

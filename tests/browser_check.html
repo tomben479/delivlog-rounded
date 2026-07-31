@@ -20,7 +20,7 @@
       font-feature-settings: "liga" 0, "trad" 1;
     }
     @font-face {
-      font-family: "Delivlog Off";
+      font-family: "Delivlog Required";
       src: url("../dist/DelivlogRoundedS2T-Regular.ttf") format("truetype");
       font-feature-settings: "liga" 0, "trad" 0;
     }
@@ -85,6 +85,7 @@
     }
     .pass-mark { color: #57d39b; }
     .fail-mark { color: #ff758c; }
+    .diagnostic-mark { color: #f6c85f; }
     #report {
       margin-top: 24px;
       max-height: 280px;
@@ -142,41 +143,23 @@
   <script>
     "use strict";
 
-    const CASES = [
-      {
-        source: "太后的头发很干燥，窗口杯盏仅作参考。",
-        expected: "太后的頭髮很乾燥，窗口杯盞僅作參考。"
-      },
-      {
-        source: "软件和视频",
-        expected: "軟體和影片"
-      },
-      {
-        source: "全国不分区代表",
-        expected: "全國不分區代表"
-      },
-      {
-        source: "系统进程管理",
-        expected: "系統處理程序管理"
-      },
-      {
-        source: "镜像对称",
-        expected: "鏡像對稱"
-      },
-      {
-        source: "系统镜像",
-        expected: "系統映像"
-      },
-      {
-        source: "激活智能手机账户",
-        expected: "啟用智慧型手機帳戶"
-      },
-      {
-        source: "抽动秽语综合征",
-        expected: "妥瑞氏症"
+    async function loadEngineContract() {
+      const response = await fetch("engine_cases.json");
+      if (!response.ok) {
+        throw new Error(
+          `engine manifest fetch failed (${response.status})`
+        );
       }
-    ];
-    const FEATURES = ["Liga", "Trad"];
+      const manifest = await response.json();
+      if (
+        manifest.schema_version !== 1
+        || manifest.reference_font !== "sources/jf-openhuninn-2.1.ttf"
+        || !manifest.chromium
+      ) {
+        throw new Error("unsupported or incomplete engine manifest");
+      }
+      return manifest;
+    }
     const FONT_SIZE = 64;
     const CANVAS_WIDTH = 2048;
     const CANVAS_HEIGHT = 180;
@@ -188,9 +171,9 @@
     async function loadFonts() {
       const families = [
         "Huninn Base",
+        "Delivlog Required",
         "Delivlog Liga",
-        "Delivlog Trad",
-        "Delivlog Off"
+        "Delivlog Trad"
       ];
       await Promise.all(
         families.map((family) => document.fonts.load(`${FONT_SIZE}px "${family}"`))
@@ -216,9 +199,9 @@
       return btoa(chunks.join(""));
     }
 
-    async function loadFontData() {
+    async function loadFontData(referenceFont) {
       const paths = {
-        base: "../sources/jf-openhuninn-2.1.ttf",
+        base: `../${referenceFont}`,
         font: "../dist/DelivlogRoundedS2T-Regular.ttf"
       };
       const entries = await Promise.all(
@@ -240,10 +223,15 @@
         .replaceAll(">", "&gt;");
     }
 
-    async function rasterizeBatch(fontBase64, texts, feature) {
+    async function rasterizeBatch(
+      fontBase64,
+      texts,
+      feature,
+      letterSpacingPx = 0
+    ) {
       const featureSettings = feature === "Trad"
         ? "'liga' 0, 'trad' 1"
-        : feature === "Off"
+        : feature === "Required"
           ? "'liga' 0, 'trad' 0"
           : "'liga' 1, 'trad' 0";
       const height = CANVAS_HEIGHT * texts.length;
@@ -264,6 +252,7 @@
               font-family: EmbeddedFont;
               font-size: ${FONT_SIZE}px;
               font-feature-settings: ${featureSettings};
+              letter-spacing: ${letterSpacingPx}px;
               text-rendering: geometricPrecision;
             }
           </style>
@@ -354,31 +343,125 @@
       return offsets;
     }
 
-    function layoutMetrics(family, text) {
+    function roundedRect(rect) {
+      return {
+        left: Math.round(rect.left * 1000) / 1000,
+        top: Math.round(rect.top * 1000) / 1000,
+        width: Math.round(rect.width * 1000) / 1000,
+        height: Math.round(rect.height * 1000) / 1000
+      };
+    }
+
+    function layoutMetrics(family, text, letterSpacingPx = 0) {
       const probe = document.getElementById("probe");
       probe.style.fontFamily = `"${family}"`;
+      probe.style.letterSpacing = `${letterSpacingPx}px`;
       probe.textContent = text;
       const node = probe.firstChild;
       const rects = codeUnitOffsets(text).map(([start, end]) => {
         const range = document.createRange();
         range.setStart(node, start);
         range.setEnd(node, end);
-        const rect = range.getBoundingClientRect();
-        return {
-          left: Math.round(rect.left * 1000) / 1000,
-          top: Math.round(rect.top * 1000) / 1000,
-          width: Math.round(rect.width * 1000) / 1000,
-          height: Math.round(rect.height * 1000) / 1000
-        };
+        return roundedRect(range.getBoundingClientRect());
       });
-      const lineTops = [...new Set(rects.map((rect) => rect.top))];
+      const wholeRange = document.createRange();
+      wholeRange.setStart(node, 0);
+      wholeRange.setEnd(node, text.length);
+      const lineStarts = [0];
+      for (let index = 1; index < rects.length; index += 1) {
+        if (rects[index].top !== rects[index - 1].top) {
+          lineStarts.push(index);
+        }
+      }
+      const lineBoundaries = [...lineStarts, rects.length];
       const measure = document.getElementById("measure");
       measure.style.fontFamily = `"${family}"`;
+      measure.style.letterSpacing = `${letterSpacingPx}px`;
       measure.textContent = text;
       return {
         rects,
-        lineCount: lineTops.length,
+        rangeBounds: roundedRect(wholeRange.getBoundingClientRect()),
+        lineCount: lineStarts.length,
+        lineBoundaries,
         advanceWidth: measure.getBoundingClientRect().width
+      };
+    }
+
+    function projectTargetBoundaries(
+      targetBoundaries,
+      sourceLength,
+      targetLength
+    ) {
+      const projected = [];
+      for (const boundary of targetBoundaries) {
+        const value = Math.round(
+          boundary * sourceLength / targetLength
+        );
+        if (projected.length === 0 || projected.at(-1) !== value) {
+          projected.push(value);
+        }
+      }
+      if (projected[0] !== 0) projected.unshift(0);
+      if (projected.at(-1) !== sourceLength) {
+        projected.push(sourceLength);
+      }
+      return projected;
+    }
+
+    function arraysEqual(left, right) {
+      return left.length === right.length
+        && left.every((value, index) => value === right[index]);
+    }
+
+    function deltaDirection(value) {
+      if (value < 0) return "negative";
+      if (value > 0) return "positive";
+      return "zero";
+    }
+
+    function compareRanges(
+      actual,
+      expected,
+      source,
+      expectedText,
+      maximumDifference
+    ) {
+      const fields = ["left", "top", "width", "height"];
+      const boundsDifference = Object.fromEntries(
+        fields.map((field) => [
+          field,
+          Math.abs(actual.rangeBounds[field] - expected.rangeBounds[field])
+        ])
+      );
+      const sameCharacterCount =
+        [...source].length === [...expectedText].length;
+      let codepointMaximumDifference = null;
+      if (sameCharacterCount) {
+        codepointMaximumDifference = 0;
+        for (let index = 0; index < actual.rects.length; index += 1) {
+          for (const field of fields) {
+            codepointMaximumDifference = Math.max(
+              codepointMaximumDifference,
+              Math.abs(actual.rects[index][field] - expected.rects[index][field])
+            );
+          }
+        }
+      }
+      const boundsMaximumDifference = Math.max(
+        ...Object.values(boundsDifference)
+      );
+      return {
+        actual_bounds: actual.rangeBounds,
+        expected_bounds: expected.rangeBounds,
+        bounds_difference: boundsDifference,
+        bounds_maximum_difference: boundsMaximumDifference,
+        codepoint_rects_comparable: sameCharacterCount,
+        codepoint_maximum_difference: codepointMaximumDifference,
+        equal: boundsMaximumDifference < maximumDifference
+          && (
+            codepointMaximumDifference === null
+            || codepointMaximumDifference < maximumDifference
+          )
       };
     }
 
@@ -411,121 +494,370 @@
 
     function appendRow(test) {
       const row = document.createElement("tr");
-      const sourceClass = `sample ${fontFamily(test.feature)}`;
+      const resultClass = test.passed
+        ? "pass-mark"
+        : test.gating
+          ? "fail-mark"
+          : "diagnostic-mark";
+      const resultLabel = test.passed
+        ? "PASS"
+        : test.gating
+          ? "FAIL"
+          : "DIAGNOSTIC FAIL";
       row.innerHTML = `
         <td>伴旅圓體</td>
-        <td>${test.feature.toLowerCase()}</td>
-        <td><div class="${sourceClass}">${test.source}</div></td>
-        <td><div class="sample" style="font-family:'Huninn Base'">${test.expected}</div></td>
-        <td class="${test.passed ? "pass-mark" : "fail-mark"}">
-          ${test.passed ? "PASS" : "FAIL"}
+        <td>
+          ${test.feature.toLowerCase()} · ${test.mode}
+          <br><small>${test.gating ? "release gate" : "diagnostic / non-gating"}</small>
+        </td>
+        <td><div class="sample source-sample">${test.source}</div></td>
+        <td><div class="sample target-sample" style="font-family:'Huninn Base'">${test.expected}</div></td>
+        <td class="${resultClass}">
+          ${resultLabel}
           <small>
             similarity=${test.pixel_comparison.similarity.toFixed(6)}
             Δw=${test.width_difference.toFixed(3)}
             lines=${test.line_breaks_equal}
-            ranges=${test.clusters_addressable}
+            ranges=${test.range_comparison.equal}
+            addressable=${test.clusters_addressable}
           </small>
         </td>
       `;
-      row.querySelector(`.${test.feature}`).style.fontFamily =
-        `"${fontFamily(test.feature)}"`;
+      const sourceSample = row.querySelector(".source-sample");
+      sourceSample.style.fontFamily = `"${fontFamily(test.feature)}"`;
+      sourceSample.style.letterSpacing = `${test.letter_spacing_px}px`;
+      row.querySelector(".target-sample").style.letterSpacing =
+        `${test.letter_spacing_px}px`;
       document.getElementById("results").appendChild(row);
     }
 
+    function evaluateCase({
+      testCase,
+      feature,
+      mode,
+      layoutContract,
+      actualPixels,
+      expectedPixels
+    }) {
+      const family = fontFamily(feature);
+      const pixelComparison = comparePixels(actualPixels, expectedPixels);
+      const actualLayout = layoutMetrics(
+        family,
+        testCase.source,
+        mode.letter_spacing_px
+      );
+      const expectedLayout = layoutMetrics(
+        "Huninn Base",
+        testCase.expected,
+        mode.letter_spacing_px
+      );
+      const signedWidthDelta =
+        actualLayout.advanceWidth - expectedLayout.advanceWidth;
+      const widthDifference = Math.abs(signedWidthDelta);
+      const rangeComparison = compareRanges(
+        actualLayout,
+        expectedLayout,
+        testCase.source,
+        testCase.expected,
+        layoutContract.maximum_range_difference_px
+      );
+      const sourceLength = [...testCase.source].length;
+      const targetLength = [...testCase.expected].length;
+      const lengthChanging = sourceLength !== targetLength;
+      const clusterSpacingAllowance = lengthChanging
+        ? Math.abs(targetLength - sourceLength) * mode.letter_spacing_px
+        : 0;
+      const theoreticalSpacingDelta =
+        (sourceLength - targetLength) * mode.letter_spacing_px;
+      const spacingDeltaError = Math.abs(
+        signedWidthDelta - theoreticalSpacingDelta
+      );
+      const projectedBoundaries = projectTargetBoundaries(
+        expectedLayout.lineBoundaries,
+        sourceLength,
+        targetLength
+      );
+      const lineBreaksEqual = arraysEqual(
+        actualLayout.lineBoundaries,
+        projectedBoundaries
+      );
+      const result = {
+        case_id: testCase.id,
+        feature,
+        mode_id: mode.id,
+        mode: mode.label,
+        letter_spacing_px: mode.letter_spacing_px,
+        source: testCase.source,
+        expected: testCase.expected,
+        source_codepoints: sourceLength,
+        target_codepoints: targetLength,
+        references: testCase.references,
+        mode_references: mode.references,
+        length_changing: lengthChanging,
+        cluster_spacing_allowance: clusterSpacingAllowance,
+        cluster_spacing_model_applied:
+          mode.letter_spacing_px !== 0 && lengthChanging,
+        pixel_comparison: pixelComparison,
+        actual_width: actualLayout.advanceWidth,
+        expected_width: expectedLayout.advanceWidth,
+        signed_width_delta: signedWidthDelta,
+        width_difference: widthDifference,
+        theoretical_spacing_delta: theoreticalSpacingDelta,
+        spacing_delta_error: spacingDeltaError,
+        spacing_delta_direction: deltaDirection(signedWidthDelta),
+        theoretical_spacing_direction:
+          deltaDirection(theoreticalSpacingDelta),
+        line_breaks: {
+          model: layoutContract.line_boundary_model,
+          actual_source_boundaries: actualLayout.lineBoundaries,
+          expected_target_boundaries: expectedLayout.lineBoundaries,
+          projected_expected_source_boundaries: projectedBoundaries,
+          equal: lineBreaksEqual
+        },
+        line_breaks_equal: lineBreaksEqual,
+        range_comparison: rangeComparison,
+        clusters_addressable: addressableClusters(
+          actualLayout,
+          testCase.source,
+          testCase.expected
+        )
+      };
+      if (result.cluster_spacing_model_applied) {
+        result.passed =
+          result.spacing_delta_error
+            < layoutContract.letter_spacing_delta_tolerance_px
+          && result.spacing_delta_direction
+            === result.theoretical_spacing_direction
+          && result.line_breaks_equal
+          && result.clusters_addressable;
+      } else {
+        result.passed =
+          result.pixel_comparison.similarity
+            >= layoutContract.minimum_pixel_similarity
+          && result.width_difference
+            < layoutContract.maximum_width_difference_px
+          && result.line_breaks_equal
+          && result.range_comparison.equal
+          && result.clusters_addressable;
+      }
+      return result;
+    }
     async function run() {
+      const manifest = await loadEngineContract();
+      const contract = manifest.chromium;
+      const features = contract.features;
+      const modes = contract.modes;
+      const cases = contract.cases;
+      const layoutContract = contract.layout_contract;
+      const diagnosticContract = contract.cross_script_diagnostics;
+      const diagnosticMode = diagnosticContract.mode;
+      const diagnosticCases = diagnosticContract.cases;
+      if (
+        features.join(",") !== "Required,Liga,Trad"
+        || modes.length !== 2
+        || cases.length !== 9
+        || diagnosticCases.length !== 4
+      ) {
+        throw new Error("engine manifest coverage is incomplete");
+      }
+      document.getElementById("probe").style.width =
+        `${layoutContract.probe_width_px}px`;
       const fonts = await loadFonts();
-      const fontData = await loadFontData();
+      const fontData = await loadFontData(manifest.reference_font);
       const tests = [];
-      const expectedBatch = await rasterizeBatch(
+      for (const mode of modes) {
+        const expectedBatch = await rasterizeBatch(
+          fontData.base,
+          cases.map((testCase) => testCase.expected),
+          "Off",
+          mode.letter_spacing_px
+        );
+        const actualBatches = {};
+        for (const feature of features) {
+          actualBatches[feature] = await rasterizeBatch(
+            fontData.font,
+            cases.map((testCase) => testCase.source),
+            feature,
+            mode.letter_spacing_px
+          );
+        }
+        for (const [caseIndex, testCase] of cases.entries()) {
+          for (const feature of features) {
+            const result = evaluateCase({
+              testCase,
+              feature,
+              mode,
+              layoutContract,
+              actualPixels: rasterSlice(
+                actualBatches[feature],
+                caseIndex
+              ),
+              expectedPixels: rasterSlice(expectedBatch, caseIndex)
+            });
+            result.gating = true;
+            result.classification = "release-gate";
+            tests.push(result);
+            appendRow(result);
+          }
+        }
+      }
+
+      const diagnosticExpectedBatch = await rasterizeBatch(
         fontData.base,
-        CASES.map((testCase) => testCase.expected),
+        diagnosticCases.map((testCase) => testCase.expected),
         "Off"
       );
-      const actualBatches = {};
-      for (const feature of FEATURES) {
-        actualBatches[feature] = await rasterizeBatch(
+      const diagnosticFallbackBatch = await rasterizeBatch(
+        fontData.base,
+        diagnosticCases.map(
+          (testCase) => testCase.run_boundary_fallback
+        ),
+        "Off"
+      );
+      const diagnosticActualBatches = {};
+      for (const feature of features) {
+        diagnosticActualBatches[feature] = await rasterizeBatch(
           fontData.font,
-          CASES.map((testCase) => testCase.source),
-          feature
+          diagnosticCases.map((testCase) => testCase.source),
+          feature,
+          diagnosticMode.letter_spacing_px
         );
       }
-      for (const [caseIndex, testCase] of CASES.entries()) {
-        for (const feature of FEATURES) {
-          const family = fontFamily(feature);
+      const diagnosticTests = [];
+      for (const [caseIndex, testCase] of diagnosticCases.entries()) {
+        for (const feature of features) {
           const actualPixels = rasterSlice(
-            actualBatches[feature],
+            diagnosticActualBatches[feature],
             caseIndex
           );
-          const expectedPixels = rasterSlice(expectedBatch, caseIndex);
-          const pixelComparison = comparePixels(
-            actualPixels,
-            expectedPixels
-          );
-          const actualLayout = layoutMetrics(family, testCase.source);
-          const expectedLayout = layoutMetrics("Huninn Base", testCase.expected);
-          const widthDifference = Math.abs(
-            actualLayout.advanceWidth - expectedLayout.advanceWidth
-          );
-          const result = {
+          const result = evaluateCase({
+            testCase,
             feature,
-            source: testCase.source,
-            expected: testCase.expected,
-            pixel_comparison: pixelComparison,
-            actual_width: actualLayout.advanceWidth,
-            expected_width: expectedLayout.advanceWidth,
-            width_difference: widthDifference,
-            line_breaks_equal:
-              actualLayout.lineCount === expectedLayout.lineCount,
-            clusters_addressable: addressableClusters(
-              actualLayout,
-              testCase.source,
-              testCase.expected
+            mode: diagnosticMode,
+            layoutContract,
+            actualPixels,
+            expectedPixels: rasterSlice(
+              diagnosticExpectedBatch,
+              caseIndex
             )
-          };
-          result.passed = result.pixel_comparison.similarity >= 0.985
-            && result.width_difference < 0.5
-            && result.line_breaks_equal
-            && result.clusters_addressable;
-          tests.push(result);
+          });
+          const fallbackPixels = rasterSlice(
+            diagnosticFallbackBatch,
+            caseIndex
+          );
+          const fallbackComparison = comparePixels(
+            actualPixels,
+            fallbackPixels
+          );
+          const fallbackLayout = layoutMetrics(
+            "Huninn Base",
+            testCase.run_boundary_fallback
+          );
+          result.gating = false;
+          result.classification = "diagnostic";
+          result.run_boundary_fallback =
+            testCase.run_boundary_fallback;
+          result.run_boundary_fallback_pixel_comparison =
+            fallbackComparison;
+          result.run_boundary_fallback_width_difference = Math.abs(
+            result.actual_width - fallbackLayout.advanceWidth
+          );
+          result.outcome = result.passed
+            ? "target-match"
+            : fallbackComparison.similarity
+                >= layoutContract.minimum_pixel_similarity
+                && result.run_boundary_fallback_width_difference
+                  < layoutContract.maximum_width_difference_px
+              ? "engine-run-boundary-fallback"
+              : "other-mismatch";
+          result.non_gating_reason = diagnosticContract.reason;
+          diagnosticTests.push(result);
           appendRow(result);
         }
       }
 
-      const negativeSource = await rasterizeBatch(
+      const requiredFixture = contract.required_conversion_control;
+      const requiredSource = await rasterizeBatch(
         fontData.font,
-        ["软件和视频"],
-        "Off"
+        [requiredFixture.source],
+        "Required"
       );
-      const negativeTarget = await rasterizeBatch(
+      const requiredTarget = await rasterizeBatch(
         fontData.base,
-        ["軟體和影片"],
-        "Off"
+        [requiredFixture.expected],
+        "Required"
       );
-      const negativeComparison = comparePixels(
-        rasterSlice(negativeSource, 0),
-        rasterSlice(negativeTarget, 0)
+      const requiredComparison = comparePixels(
+        rasterSlice(requiredSource, 0),
+        rasterSlice(requiredTarget, 0)
       );
-      const negativeControlPassed = negativeComparison.similarity < 0.95;
+      const requiredControlPassed =
+        requiredComparison.similarity
+          >= layoutContract.minimum_pixel_similarity;
+      const letterSpacingMode = modes.find(
+        (mode) => mode.id === "letter-spacing"
+      );
+      if (!letterSpacingMode) {
+        throw new Error("letter-spacing mode is missing");
+      }
+      const letterSpacingTests = tests.filter(
+        (test) => test.mode_id === letterSpacingMode.id
+      );
       const status = Object.values(fonts).every(Boolean)
         && tests.every((test) => test.passed)
-        && negativeControlPassed
+        && requiredControlPassed
         ? "passed"
         : "failed";
       const report = {
-        schema_version: 1,
+        schema_version: 2,
         status,
         engine: "Chromium",
         user_agent: navigator.userAgent,
-        fonts,
+        reference_font_path: manifest.reference_font,
+        loaded_font_families: fonts,
         tests: tests.length,
         failures: tests.filter((test) => !test.passed).length,
         thresholds: {
-          minimum_pixel_similarity: 0.985,
-          maximum_width_difference: 0.5,
-          maximum_negative_control_similarity: 0.95
+          minimum_pixel_similarity:
+            layoutContract.minimum_pixel_similarity,
+          maximum_width_difference_px:
+            layoutContract.maximum_width_difference_px,
+          maximum_range_difference_px:
+            layoutContract.maximum_range_difference_px,
+          letter_spacing_delta_tolerance_px:
+            layoutContract.letter_spacing_delta_tolerance_px
         },
-        negative_control: negativeComparison,
-        negative_control_passed: negativeControlPassed,
+        competitor_incident_references:
+          contract.competitor_incident_references,
+        letter_spacing: {
+          classification: "release-gate",
+          gating: true,
+          mode_id: letterSpacingMode.id,
+          value_px: letterSpacingMode.letter_spacing_px,
+          references: letterSpacingMode.references,
+          tests: letterSpacingTests.length,
+          failures: letterSpacingTests.filter(
+            (test) => !test.passed
+          ).length
+        },
+        cross_script_diagnostics: {
+          classification: "diagnostic",
+          gating: false,
+          reason: diagnosticContract.reason,
+          tests: diagnosticTests.length,
+          failures: diagnosticTests.filter(
+            (test) => !test.passed
+          ).length,
+          cases: diagnosticTests
+        },
+        required_conversion_control: {
+          case_id: requiredFixture.id,
+          source: requiredFixture.source,
+          expected: requiredFixture.expected,
+          pixel_comparison: requiredComparison,
+          passed: requiredControlPassed
+        },
+        required_conversion_control_passed: requiredControlPassed,
         cases: tests
       };
       window.__fontReport = report;
@@ -533,15 +865,22 @@
         JSON.stringify(report, null, 2);
       const summary = document.getElementById("summary");
       summary.className = status === "passed" ? "pass" : "fail";
+      const diagnosticPasses = diagnosticTests.filter(
+        (test) => test.passed
+      ).length;
       summary.textContent = status === "passed"
-        ? `PASS — ${tests.length} 組逐像素、寬度、換行與 Range 檢查；功能關閉負控制亦通過。`
-        : `FAIL — ${tests.filter((test) => !test.passed).length} 組失敗；請查看表格與 JSON 報告。`;
+        ? `PASS — ${tests.length} 組逐像素、寬度、換行與 Range release gate；`
+          + `跨 script 診斷 ${diagnosticPasses}/${diagnosticTests.length} 通過`
+          + "（不影響 gate）；必要轉換控制亦通過。"
+        : `FAIL — ${tests.filter((test) => !test.passed).length} 組 release gate 失敗；`
+          + `跨 script 診斷 ${diagnosticPasses}/${diagnosticTests.length} 通過`
+          + "（不影響 gate）；請查看表格與 JSON 報告。";
       document.title = `Chromium shaping gate: ${status.toUpperCase()}`;
     }
 
     run().catch((error) => {
       const report = {
-        schema_version: 1,
+        schema_version: 2,
         status: "failed",
         engine: "Chromium",
         tests: 0,

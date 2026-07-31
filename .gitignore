@@ -3,8 +3,10 @@
 __pycache__/
 *.pyc
 
-# Fetched upstream binaries and local build products
-sources/*.ttf
+# Fetched upstream artifacts and local build products
+/sources/jf-openhuninn-2.1.ttf
+/sources/Unihan-17.0.0.zip
+/sources/Unihan_Variants-17.0.0.txt
 dist/*
 !dist/.gitkeep
 reports/*
@@ -18,4 +20,5 @@ release/
 /archive/
 /website/
 /docs/assets/site-concepts/
+/docs/assets/chromium-ci/
 /.wrangler/

@@ -16,6 +16,7 @@ import copy
 import difflib
 import hashlib
 import json
+import re
 import subprocess
 import sys
 from dataclasses import dataclass
@@ -36,6 +37,16 @@ from fontTools.ttLib.tables._g_l_y_f import Glyph, GlyphComponent
 from fontTools.ttLib.tables import otTables as ot
 from fontTools.ttLib.tables.ttProgram import Program
 
+from conversion_pipeline import (
+    convert_with_longest_match,
+    effective_phrase_entries,
+)
+from audit_stage_overlaps import (
+    PRODUCTION_POLICY_INPUTS,
+    derive_repository_audit,
+    effective_semantic_entries,
+)
+
 
 ROOT = Path(__file__).resolve().parent.parent
 PROJECT = json.loads((ROOT / "project.json").read_text(encoding="utf-8"))
@@ -53,6 +64,27 @@ MAX_GLYPHS = 65535
 MULTIPLE_SUBTABLE_SIZE = 3000
 SINGLE_SUBTABLE_SIZE = 3000
 CONTEXT_RULE_CHUNK_SIZE = 500
+DIRECT_CHARACTER_CASES = ROOT / "tests" / "direct_character_cases.tsv"
+BUILD_RULE_INPUTS = (
+    "rules/ST/characters.tsv",
+    "rules/ST/phrases.tsv",
+    "rules/ST/unsupported-characters.tsv",
+    "rules/ST/unsupported-phrases.tsv",
+    "rules/TWP/fallback-characters.tsv",
+    "rules/TWP/regional-characters.tsv",
+    "rules/TWP/regional-phrases.tsv",
+    "rules/TWP/regression-phrases.tsv",
+    "rules/TWP/overrides.tsv",
+)
+
+
+def artifact_record(path: Path) -> dict[str, object]:
+    resolved = path.resolve()
+    return {
+        "path": resolved.relative_to(ROOT.resolve()).as_posix(),
+        "sha256": hashlib.sha256(resolved.read_bytes()).hexdigest(),
+        "size": resolved.stat().st_size,
+    }
 
 
 @dataclass(frozen=True)
@@ -92,9 +124,19 @@ VARIANTS = (
 
 def read_tsv(path: Path) -> list[tuple[str, str]]:
     entries: list[tuple[str, str]] = []
-    for line in path.read_text(encoding="utf-8").splitlines():
-        if line:
-            entries.append(tuple(line.split("\t", 1)))
+    for line_number, line in enumerate(
+        path.read_text(encoding="utf-8").splitlines(),
+        start=1,
+    ):
+        if not line or line.startswith("#"):
+            continue
+        fields = line.split("\t")
+        if len(fields) != 2 or not all(fields):
+            raise RuntimeError(
+                f"{path.relative_to(ROOT)}:{line_number}: "
+                "expected exactly two non-empty TSV columns"
+            )
+        entries.append((fields[0], fields[1]))
     return entries
 
 
@@ -108,6 +150,135 @@ def set_cmap(font: TTFont, codepoint: int, glyph_name: str) -> None:
             updated = True
     if not updated:
         raise RuntimeError(f"no Unicode cmap can encode U+{codepoint:04X}")
+
+
+def normalize_upstream_glyph_names(font: TTFont) -> int:
+    """Rename inherited POJ glyphs that contain invalid hyphens.
+
+    The change is name-only: glyph order, outlines, metrics, cmap and all
+    OpenType references remain identical. It removes an inherited FontBakery
+    failure without redesigning the upstream font.
+    """
+    glyph_order = list(font.getGlyphOrder())
+    mapping = {
+        name: name.replace("-poj", "_poj")
+        for name in glyph_order
+        if "-poj" in name
+    }
+    if not mapping:
+        return 0
+    if len(set(mapping.values())) != len(mapping):
+        raise RuntimeError("normalized upstream glyph names collide")
+    existing = set(glyph_order) - set(mapping)
+    collisions = existing & set(mapping.values())
+    if collisions:
+        raise RuntimeError(
+            f"normalized upstream glyph names already exist: "
+            f"{sorted(collisions)}"
+        )
+
+    def renamed(value):
+        if isinstance(value, str):
+            return mapping.get(value, value)
+        if isinstance(value, tuple):
+            return tuple(renamed(item) for item in value)
+        return value
+
+    font["glyf"].glyphs = {
+        mapping.get(name, name): glyph
+        for name, glyph in font["glyf"].glyphs.items()
+    }
+    for glyph in font["glyf"].glyphs.values():
+        if glyph.isComposite():
+            for component in glyph.components:
+                component.glyphName = mapping.get(
+                    component.glyphName,
+                    component.glyphName,
+                )
+    for tag in ("hmtx", "vmtx"):
+        if tag in font:
+            font[tag].metrics = {
+                mapping.get(name, name): metric
+                for name, metric in font[tag].metrics.items()
+            }
+    for subtable in font["cmap"].tables:
+        subtable.cmap = {
+            codepoint: mapping.get(name, name)
+            for codepoint, name in subtable.cmap.items()
+        }
+
+    visited: set[int] = set()
+
+    def rename_ot_references(value):
+        if isinstance(value, (str, bytes, int, float, bool, type(None))):
+            return renamed(value)
+        identifier = id(value)
+        if identifier in visited:
+            return value
+        visited.add(identifier)
+        if isinstance(value, list):
+            for index, item in enumerate(value):
+                value[index] = rename_ot_references(item)
+            return value
+        if isinstance(value, tuple):
+            return tuple(rename_ot_references(item) for item in value)
+        if isinstance(value, dict):
+            items = [
+                (
+                    renamed(key),
+                    rename_ot_references(item),
+                )
+                for key, item in value.items()
+            ]
+            value.clear()
+            value.update(items)
+            return value
+        if hasattr(value, "__dict__"):
+            for attribute, item in vars(value).items():
+                if attribute.startswith("_"):
+                    continue
+                replacement = rename_ot_references(item)
+                if replacement is not item:
+                    setattr(value, attribute, replacement)
+        return value
+
+    for tag in ("BASE", "GDEF", "GPOS", "GSUB"):
+        if tag in font:
+            rename_ot_references(font[tag].table)
+
+    if "post" in font:
+        post = font["post"]
+        if hasattr(post, "extraNames"):
+            post.extraNames = [
+                mapping.get(name, name) for name in post.extraNames
+            ]
+        if hasattr(post, "glyphOrder"):
+            post.glyphOrder = [
+                mapping.get(name, name) for name in post.glyphOrder
+            ]
+        if hasattr(post, "mapping"):
+            post.mapping = {
+                mapping.get(name, name): mapping.get(target, target)
+                for name, target in post.mapping.items()
+            }
+
+    normalized_order = [
+        mapping.get(name, name) for name in glyph_order
+    ]
+    invalid = [
+        name
+        for name in normalized_order
+        if (
+            name != ".notdef"
+            and re.fullmatch(r"[A-Za-z_][A-Za-z0-9_.]*", name) is None
+        )
+    ]
+    if invalid:
+        raise RuntimeError(
+            f"invalid glyph names remain after normalization: {invalid[:10]}"
+        )
+    font.setGlyphOrder(normalized_order)
+    return len(mapping)
 
 
 def duplicate_glyph(
@@ -239,14 +410,48 @@ def append_single_lookup(
     return index
 
 
-def effective_phrase_entries(
-    regression_entries: list[tuple[str, str]],
+def partition_semantic_overrides(
     override_entries: list[tuple[str, str]],
-) -> list[tuple[str, str]]:
-    """Merge deliberate semantic corrections over the pinned OpenCC output."""
-    effective = dict(regression_entries)
-    effective.update(override_entries)
-    return sorted(effective.items(), key=lambda item: (-len(item[0]), item[0]))
+    *,
+    stage_phrase_entries: list[tuple[str, str]],
+    stage_character_rules: dict[str, str],
+    unsupported_stage_character_rules: dict[str, str],
+    base_cmap: dict[int, str],
+) -> tuple[
+    list[tuple[str, str]],
+    list[tuple[str, str, str]],
+]:
+    """Separate direct missing-input fixes from normal staged overrides.
+
+    Direct entries are limited to one source and one target character. They
+    are used only when OpenCC's intermediate glyph is unavailable in the
+    upstream base font but the reviewed Taiwan target glyph is available.
+    """
+    direct_entries: list[tuple[str, str]] = []
+    phrase_entries: list[tuple[str, str, str]] = []
+    for source, target in override_entries:
+        intermediate = convert_with_longest_match(
+            source,
+            stage_phrase_entries,
+            stage_character_rules,
+        )
+        frozen_intermediate = unsupported_stage_character_rules.get(
+            source,
+            intermediate,
+        )
+        if (
+            len(source) == 1
+            and len(target) == 1
+            and ord(target) in base_cmap
+            and (
+                len(frozen_intermediate) != 1
+                or ord(frozen_intermediate) not in base_cmap
+            )
+        ):
+            direct_entries.append((source, target))
+        else:
+            phrase_entries.append((source, target, intermediate))
+    return direct_entries, phrase_entries
 
 
 def validate_unique_entries(
@@ -265,158 +470,6 @@ def validate_unique_entries(
                 f"{previous!r} and {target!r}"
             )
         seen[source] = target
-
-
-class LongestMatchConverter:
-    def __init__(
-        self,
-        phrase_entries: list[tuple[str, str]],
-        character_rules: dict[str, str],
-    ) -> None:
-        self.by_length: dict[int, dict[str, str]] = {}
-        for source, target in phrase_entries:
-            self.by_length.setdefault(len(source), {})[source] = target
-        self.lengths = sorted(self.by_length, reverse=True)
-        self.character_rules = character_rules
-
-    def match(self, text: str, position: int) -> tuple[str, int] | None:
-        for length in self.lengths:
-            candidate = text[position : position + length]
-            target = self.by_length[length].get(candidate)
-            if target is not None:
-                return target, length
-        return None
-
-    def convert(self, text: str) -> str:
-        converted = []
-        position = 0
-        while position < len(text):
-            match = self.match(text, position)
-            if match is None:
-                converted.append(
-                    self.character_rules.get(text[position], text[position])
-                )
-                position += 1
-            else:
-                target, length = match
-                converted.append(target)
-                position += length
-        return "".join(converted)
-
-
-def convert_with_longest_match(
-    text: str,
-    phrase_entries: list[tuple[str, str]],
-    character_rules: dict[str, str],
-) -> str:
-    """Apply frozen rules with OpenCC-style forward maximum matching."""
-    return LongestMatchConverter(phrase_entries, character_rules).convert(text)
-
-
-class StagedReferenceConverter:
-    def __init__(
-        self,
-        *,
-        stage_phrase_entries: list[tuple[str, str]],
-        stage_character_rules: dict[str, str],
-        regional_phrase_entries: list[tuple[str, str]],
-        regional_character_rules: dict[str, str],
-        direct_final_entries: list[tuple[str, str]] = (),
-        direct_final_character_rules: dict[str, str] | None = None,
-    ) -> None:
-        self.phrase_actions: dict[str, tuple[str, bool]] = {
-            source: (target, True)
-            for source, target in stage_phrase_entries
-        }
-        self.phrase_actions.update(
-            {
-                source: (target, False)
-                for source, target in direct_final_entries
-            }
-        )
-        self.phrase_lengths = sorted(
-            {len(source) for source in self.phrase_actions},
-            reverse=True,
-        )
-        self.stage_character_rules = stage_character_rules
-        self.direct_final_character_rules = (
-            direct_final_character_rules or {}
-        )
-        self.regional = LongestMatchConverter(
-            regional_phrase_entries,
-            regional_character_rules,
-        )
-
-    def convert(self, text: str) -> str:
-        output = []
-        unmatched = []
-
-        def flush_unmatched() -> None:
-            if unmatched:
-                output.append(self.regional.convert("".join(unmatched)))
-                unmatched.clear()
-
-        position = 0
-        while position < len(text):
-            action = None
-            matched_length = 0
-            for length in self.phrase_lengths:
-                candidate = text[position : position + length]
-                action = self.phrase_actions.get(candidate)
-                if action is not None:
-                    matched_length = length
-                    break
-            if action is None:
-                character = text[position]
-                direct_character = self.direct_final_character_rules.get(
-                    character
-                )
-                if direct_character is not None:
-                    flush_unmatched()
-                    output.append(direct_character)
-                    position += 1
-                    continue
-                unmatched.append(
-                    self.stage_character_rules.get(
-                        character,
-                        character,
-                    )
-                )
-                position += 1
-                continue
-
-            flush_unmatched()
-            target, should_regionalize = action
-            output.append(
-                self.regional.convert(target)
-                if should_regionalize
-                else target
-            )
-            position += matched_length
-
-        flush_unmatched()
-        return "".join(output)
-
-
-def convert_staged_reference(
-    text: str,
-    *,
-    stage_phrase_entries: list[tuple[str, str]],
-    stage_character_rules: dict[str, str],
-    regional_phrase_entries: list[tuple[str, str]],
-    regional_character_rules: dict[str, str],
-    direct_final_entries: list[tuple[str, str]] = (),
-    direct_final_character_rules: dict[str, str] | None = None,
-) -> str:
-    """Reference the boundary-aware staged conversion without shaping."""
-    return StagedReferenceConverter(
-        stage_phrase_entries=stage_phrase_entries,
-        stage_character_rules=stage_character_rules,
-        regional_phrase_entries=regional_phrase_entries,
-        regional_character_rules=regional_character_rules,
-        direct_final_entries=direct_final_entries,
-        direct_final_character_rules=direct_final_character_rules,
-    ).convert(text)
 
 
 def align_target_to_source(source: str, target: str) -> list[str]:
@@ -720,6 +773,67 @@ def add_traditional_feature(
     return insertion_index
 
 
+def add_required_contextual_feature(
+    font: TTFont,
+    lookup_indices: list[int],
+) -> int:
+    """Expose conversion as required contextual alternates.
+
+    `liga` remains for broad legacy compatibility and `trad` remains the
+    standards-named explicit path. The same idempotent pipeline is also bound
+    to `rclt` and marked required in every language system so applications do
+    not silently disable conversion when letter spacing disables optional
+    ligatures.
+    """
+    gsub = font["GSUB"].table
+    feature_list = gsub.FeatureList
+    if any(
+        record.FeatureTag == "rclt"
+        for record in feature_list.FeatureRecord
+    ):
+        raise RuntimeError("base font unexpectedly already has an rclt feature")
+    if any(
+        language_system.ReqFeatureIndex != 0xFFFF
+        for language_system in iter_lang_systems(font)
+    ):
+        raise RuntimeError(
+            "base font unexpectedly already declares a required GSUB feature"
+        )
+
+    insertion_index = next(
+        (
+            index
+            for index, record in enumerate(feature_list.FeatureRecord)
+            if record.FeatureTag > "rclt"
+        ),
+        len(feature_list.FeatureRecord),
+    )
+    for language_system in iter_lang_systems(font):
+        language_system.FeatureIndex = [
+            index + 1 if index >= insertion_index else index
+            for index in language_system.FeatureIndex
+        ]
+
+    feature = ot.Feature()
+    feature.FeatureParams = None
+    feature.LookupListIndex = list(lookup_indices)
+    feature.LookupCount = len(lookup_indices)
+    record = ot.FeatureRecord()
+    record.FeatureTag = "rclt"
+    record.Feature = feature
+    feature_list.FeatureRecord.insert(insertion_index, record)
+    feature_list.FeatureCount = len(feature_list.FeatureRecord)
+
+    for language_system in iter_lang_systems(font):
+        # Keep the registered feature visible to engines that consult the
+        # optional list, while ReqFeatureIndex makes it non-optional.
+        language_system.FeatureIndex.append(insertion_index)
+        language_system.FeatureIndex.sort()
+        language_system.FeatureCount = len(language_system.FeatureIndex)
+        language_system.ReqFeatureIndex = insertion_index
+    return insertion_index
+
+
 def add_han_script_systems(font: TTFont) -> None:
     """Declare Han script and Simplified/Traditional Chinese language systems."""
     script_list = font["GSUB"].table.ScriptList
@@ -763,10 +877,15 @@ def append_pipeline_lookups(
         feature.LookupListIndex[0:0] = pipeline_indices
         feature.LookupCount = len(feature.LookupListIndex)
 
+    required_feature_index = add_required_contextual_feature(
+        font,
+        pipeline_indices,
+    )
     trad_feature_index = add_traditional_feature(font, pipeline_indices)
     add_han_script_systems(font)
     return {
         "pipeline_lookup_indices": pipeline_indices,
+        "required_feature_index": required_feature_index,
         "trad_feature_index": trad_feature_index,
     }
 
@@ -908,6 +1027,9 @@ def build_variant(
 ) -> dict[str, object]:
     stage_character_entries = read_tsv(ROOT / "rules" / "ST" / "characters.tsv")
     stage_phrase_entries = read_tsv(ROOT / "rules" / "ST" / "phrases.tsv")
+    unsupported_stage_character_rules = dict(
+        read_tsv(ROOT / "rules" / "ST" / "unsupported-characters.tsv")
+    )
     unsupported_stage_phrase_sources = {
         source
         for source, _ in read_tsv(
@@ -932,18 +1054,61 @@ def build_variant(
         override_entries,
         label=f"{variant.code} semantic overrides",
     )
+    if variant.code != "TWP":
+        raise RuntimeError(
+            "stage-overlap policy is defined only for the release profile"
+        )
+    stage_overlap_audit = derive_repository_audit()
+    stage_overlap_bridge_entries = list(
+        stage_overlap_audit.bridge_entries
+    )
+    validate_unique_entries(
+        stage_overlap_bridge_entries,
+        label=f"{variant.code} derived stage-overlap bridges",
+    )
+    effective_override_entries = effective_semantic_entries(
+        stage_overlap_audit
+    )
+    if effective_override_entries[: len(override_entries)] != override_entries:
+        raise RuntimeError(
+            "effective semantic policy does not preserve manual precedence"
+        )
     stage_character_rules = dict(stage_character_entries)
     fallback_character_rules = dict(fallback_character_entries)
-    semantic_stage_entries = [
-        (
-            source,
-            convert_with_longest_match(
-                source,
-                stage_phrase_entries,
-                stage_character_rules,
-            ),
+    base_character_font = TTFont(base_path, lazy=True)
+    base_character_cmap = dict(base_character_font.getBestCmap())
+    base_character_font.close()
+    # A small number of common Simplified inputs are absent from the upstream
+    # base font, and OpenCC's intermediate target is absent too, while the
+    # reviewed Taiwan target is available (for example 叁 -> 參). Compile those
+    # one-character policies directly to a protected final glyph. All other
+    # overrides continue through the normal two-stage phrase pipeline.
+    (
+        semantic_direct_character_entries,
+        semantic_phrase_overrides,
+    ) = partition_semantic_overrides(
+        effective_override_entries,
+        stage_phrase_entries=stage_phrase_entries,
+        stage_character_rules=stage_character_rules,
+        unsupported_stage_character_rules=(
+            unsupported_stage_character_rules
+        ),
+        base_cmap=base_character_cmap,
+    )
+    semantic_direct_character_rules = dict(
+        semantic_direct_character_entries
+    )
+    reviewed_direct_character_rules = dict(
+        read_tsv(DIRECT_CHARACTER_CASES)
+    )
+    if semantic_direct_character_rules != reviewed_direct_character_rules:
+        raise RuntimeError(
+            "dynamic direct-character fallbacks differ from "
+            "tests/direct_character_cases.tsv"
         )
-        for source, _ in override_entries
+    semantic_stage_entries = [
+        (source, intermediate)
+        for source, _, intermediate in semantic_phrase_overrides
     ]
     effective_stage_entries = effective_phrase_entries(
         stage_phrase_entries,
@@ -951,10 +1116,7 @@ def build_variant(
     )
     regional_override_entries = [
         (intermediate, target)
-        for (_, target), (_, intermediate) in zip(
-            override_entries,
-            semantic_stage_entries,
-        )
+        for _, target, intermediate in semantic_phrase_overrides
     ]
     validate_unique_entries(
         regional_override_entries,
@@ -974,6 +1136,7 @@ def build_variant(
     # Fully decompile glyf before inserting glyphs; TTFont otherwise keeps a
     # lazy glyph count that can conflict with the extended glyph order.
     len(font["glyf"])
+    normalized_upstream_glyph_names = normalize_upstream_glyph_names(font)
     base_cmap = dict(font.getBestCmap())
     glyph_order = list(font.getGlyphOrder())
 
@@ -985,6 +1148,7 @@ def build_variant(
     input_characters = {
         *fallback_character_rules,
         *phrase_source_characters,
+        *semantic_direct_character_rules,
     }
     input_glyphs: dict[str, str] = {}
     protected_glyphs: dict[str, str] = {}
@@ -1017,7 +1181,12 @@ def build_variant(
     direct_final_character_fallbacks = 0
     for character in sorted(input_characters, key=ord):
         stage_target = stage_character_rules.get(character, character)
-        fallback_target = fallback_character_rules.get(character, stage_target)
+        direct_target = semantic_direct_character_rules.get(character)
+        fallback_target = (
+            direct_target
+            if direct_target is not None
+            else fallback_character_rules.get(character, stage_target)
+        )
         if (
             len(fallback_target) != 1
             or ord(fallback_target) not in base_cmap
@@ -1032,7 +1201,10 @@ def build_variant(
         )
         set_cmap(font, ord(character), input_name)
         input_glyphs[character] = input_name
-        if len(stage_target) == 1 and ord(stage_target) in base_cmap:
+        if direct_target is not None:
+            stage_output_glyph = protected_target_glyphs(direct_target)[0]
+            direct_final_character_fallbacks += 1
+        elif len(stage_target) == 1 and ord(stage_target) in base_cmap:
             stage_output_glyph = base_cmap[ord(stage_target)]
         else:
             stage_output_glyph = protected_target_glyphs(fallback_target)[0]
@@ -1165,6 +1337,9 @@ def build_variant(
         "input_wrappers": len(input_glyphs),
         "protected_final_glyphs": len(protected_glyphs),
         "spacing_accent_glyphs": spacing_accent_glyphs,
+        "normalized_upstream_glyph_names": (
+            normalized_upstream_glyph_names
+        ),
         "direct_final_character_fallbacks": direct_final_character_fallbacks,
         "stage1_character_rules": len(stage_character_entries),
         "stage1_phrase_rules": len(stage_phrase_entries),
@@ -1172,6 +1347,12 @@ def build_variant(
         "regional_phrase_rules": len(regional_phrase_entries),
         "regression_phrase_rules": len(regression_phrase_entries),
         "semantic_override_rules": len(override_entries),
+        "stage_overlap_bridge_rules": len(
+            stage_overlap_bridge_entries
+        ),
+        "semantic_direct_character_rules": len(
+            semantic_direct_character_entries
+        ),
         "effective_stage1_phrase_rules": len(effective_stage_entries),
         "effective_regional_phrase_rules": len(effective_regional_entries),
         "direct_final_phrase_rules": len(direct_final_entries),
@@ -1269,11 +1450,26 @@ def main() -> None:
         reports.append(json.loads(fragment_path.read_text(encoding="utf-8")))
         fragment_path.unlink()
     build_report = {
+        "schema_version": 2,
         "project": "Delivlog Rounded / 伴旅圓體",
         "version": VERSION,
         "source_lock": json.loads(
             (ROOT / "sources.lock.json").read_text(encoding="utf-8")
         ),
+        "build_inputs": {
+            "base_font": artifact_record(args.base_font),
+            "build_script": artifact_record(Path(__file__).resolve()),
+            "project": artifact_record(ROOT / "project.json"),
+            "sources_lock": artifact_record(ROOT / "sources.lock.json"),
+            "production_policy": {
+                relative_path: artifact_record(ROOT / relative_path)
+                for relative_path in PRODUCTION_POLICY_INPUTS
+            },
+            "rules": {
+                relative_path: artifact_record(ROOT / relative_path)
+                for relative_path in BUILD_RULE_INPUTS
+            },
+        },
         "fonts": reports,
     }
     report_path = ROOT / "reports" / "build-report.json"

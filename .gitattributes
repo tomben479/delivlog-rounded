@@ -1,0 +1,47 @@
+# Keep every text source byte-identical across Linux, macOS, and Windows.
+* text=auto eol=lf
+
+# Font binaries.
+*.ttf binary !eol
+*.otf binary !eol
+*.woff binary !eol
+*.woff2 binary !eol
+
+# Raster images and design assets.
+*.bmp binary !eol
+*.gif binary !eol
+*.ico binary !eol
+*.jpeg binary !eol
+*.jpg binary !eol
+*.png binary !eol
+*.psd binary !eol
+*.tif binary !eol
+*.tiff binary !eol
+*.webp binary !eol
+
+# Audio and video.
+*.aac binary !eol
+*.aiff binary !eol
+*.avi binary !eol
+*.flac binary !eol
+*.m4a binary !eol
+*.m4v binary !eol
+*.mkv binary !eol
+*.mov binary !eol
+*.mp3 binary !eol
+*.mp4 binary !eol
+*.ogg binary !eol
+*.wav binary !eol
+*.webm binary !eol
+
+# Archives and other packaged binary artifacts.
+*.7z binary !eol
+*.bz2 binary !eol
+*.dmg binary !eol
+*.gz binary !eol
+*.pdf binary !eol
+*.rar binary !eol
+*.tar binary !eol
+*.tgz binary !eol
+*.xz binary !eol
+*.zip binary !eol

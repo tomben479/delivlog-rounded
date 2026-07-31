@@ -1,0 +1,136 @@
+# variant	semantic_source	minimum_overlap	decision	rationale
+# Family policies apply only to strict overlaps of two or more characters.
+# An exact case in tests/stage_overlap_cases.tsv has higher precedence and may
+# override a conservative family default after contextual review.
+#
+# Safe terminology families: the shared lexeme remains intact and the
+# composed result only applies the reviewed Taiwan term.
+TWP	代谢综合征	2	protect	完整術語在兩字以上接縫仍成立，預設套用已審台灣用語
+TWP	光纤接口	2	protect	完整術語在兩字以上接縫仍成立，預設套用已審台灣用語
+TWP	函数声明	2	protect	完整術語在兩字以上接縫仍成立，預設套用已審台灣用語
+TWP	函数调用	2	protect	完整術語在兩字以上接縫仍成立，預設套用已審台灣用語
+TWP	函数重载	2	protect	完整術語在兩字以上接縫仍成立，預設套用已審台灣用語
+TWP	列车运行	2	protect	完整術語在兩字以上接縫仍成立，預設套用已審台灣用語
+TWP	媒体访问控制	2	protect	完整術語在兩字以上接縫仍成立，預設套用已審台灣用語
+TWP	市场营销	2	protect	完整術語在兩字以上接縫仍成立，預設套用已審台灣用語
+TWP	开发者社区	2	protect	完整術語在兩字以上接縫仍成立，預設套用已審台灣用語
+TWP	性价比	2	protect	完整術語在兩字以上接縫仍成立，預設套用已審台灣用語
+TWP	托运行李	2	protect	完整術語在兩字以上接縫仍成立，預設套用已審台灣用語
+TWP	执行脚本	2	protect	完整術語在兩字以上接縫仍成立，預設套用已審台灣用語
+TWP	扫描仪	2	protect	完整術語在兩字以上接縫仍成立，預設套用已審台灣用語
+TWP	技术支持	2	protect	完整術語在兩字以上接縫仍成立，預設套用已審台灣用語
+TWP	标准接口	2	protect	完整術語在兩字以上接縫仍成立，預設套用已審台灣用語
+TWP	服务器	2	protect	完整術語在兩字以上接縫仍成立，預設套用已審台灣用語
+TWP	版本发布	2	protect	完整術語在兩字以上接縫仍成立，預設套用已審台灣用語
+TWP	用户名	2	protect	完整術語在兩字以上接縫仍成立，預設套用已審台灣用語
+TWP	用户数据	2	protect	完整術語在兩字以上接縫仍成立，預設套用已審台灣用語
+TWP	用户登录	2	protect	完整術語在兩字以上接縫仍成立，預設套用已審台灣用語
+TWP	用户社区	2	protect	完整術語在兩字以上接縫仍成立，預設套用已審台灣用語
+TWP	电子数据交换	2	protect	完整術語在兩字以上接縫仍成立，預設套用已審台灣用語
+TWP	知识产权	2	protect	完整術語在兩字以上接縫仍成立，預設套用已審台灣用語
+TWP	统计数据	2	protect	完整術語在兩字以上接縫仍成立，預設套用已審台灣用語
+TWP	网络地址	2	protect	完整術語在兩字以上接縫仍成立，預設套用已審台灣用語
+TWP	网络社区	2	protect	完整術語在兩字以上接縫仍成立，預設套用已審台灣用語
+TWP	网络连接	2	protect	完整術語在兩字以上接縫仍成立，預設套用已審台灣用語
+TWP	表面信息	2	protect	完整術語在兩字以上接縫仍成立，預設套用已審台灣用語
+TWP	解释器	2	protect	完整術語在兩字以上接縫仍成立，預設套用已審台灣用語
+TWP	语音数据机	2	protect	完整術語在兩字以上接縫仍成立，預設套用已審台灣用語
+TWP	运算符	2	protect	完整術語在兩字以上接縫仍成立，預設套用已審台灣用語
+TWP	隐私设置	2	protect	完整術語在兩字以上接縫仍成立，預設套用已審台灣用語
+TWP	系统接口	2	protect	完整術語在兩字以上接縫仍成立，預設套用已審台灣用語
+TWP	系统运行	2	protect	完整術語在兩字以上接縫仍成立，預設套用已審台灣用語
+#
+# Safe boundary families: cross-boundary composition is a known lexical or
+# proper-name false positive, so the earlier stage boundary is preserved.
+TWP	丁丁当	2	accept-boundary	跨詞接縫可能誤合成另一詞義，保守保留既有階段邊界
+TWP	代码页	2	accept-boundary	跨詞接縫可能誤合成另一詞義，保守保留既有階段邊界
+TWP	克林特·伊斯特伍德	2	accept-boundary	人名接縫不可僅憑重疊字串跨界改寫，保守保留邊界
+TWP	克罗地亚	2	accept-boundary	地名接縫不可僅憑重疊字串跨界改寫，保守保留邊界
+TWP	克莱门蒂	2	accept-boundary	人名接縫不可僅憑重疊字串跨界改寫，保守保留邊界
+TWP	克里斯托弗·诺兰	2	accept-boundary	人名接縫不可僅憑重疊字串跨界改寫，保守保留邊界
+TWP	关系数据库	2	accept-boundary	跨界套用會吞掉前詞的關係或係數語意，保守保留邊界
+TWP	几内亚比绍	2	accept-boundary	地名接縫不可僅憑重疊字串跨界改寫，保守保留邊界
+TWP	凯文·科斯特纳	2	accept-boundary	人名接縫不可僅憑重疊字串跨界改寫，保守保留邊界
+TWP	函数式编程	2	accept-boundary	數學函數與程式術語可能分屬兩詞，保守保留階段邊界
+TWP	分布式	2	accept-boundary	統計分布與分散式術語可能分屬兩詞，保守保留階段邊界
+TWP	吉布堤	2	accept-boundary	地名接縫不可僅憑重疊字串跨界改寫，保守保留邊界
+TWP	地址栏	2	accept-boundary	前詞地址與介面欄位可能分屬兩詞，保守保留階段邊界
+TWP	基里巴斯	2	accept-boundary	地名接縫不可僅憑重疊字串跨界改寫，保守保留邊界
+TWP	威廉·弗莱德金	2	accept-boundary	人名接縫不可僅憑重疊字串跨界改寫，保守保留邊界
+TWP	字节跳动	2	accept-boundary	品牌詞跨界會誤吃前方容量單位，保守保留階段邊界
+TWP	巴巴多斯	2	accept-boundary	地名接縫不可僅憑重疊字串跨界改寫，保守保留邊界
+TWP	布拉德·皮特	2	accept-boundary	人名接縫不可僅憑重疊字串跨界改寫，保守保留邊界
+TWP	布里顿	2	accept-boundary	人名接縫不可僅憑重疊字串跨界改寫，保守保留邊界
+TWP	布隆迪	2	accept-boundary	地名接縫不可僅憑重疊字串跨界改寫，保守保留邊界
+TWP	布雷顿	2	accept-boundary	人名與譯名接縫可能分屬兩詞，保守保留階段邊界
+TWP	布雷顿森林	2	accept-boundary	人名與譯名接縫可能分屬兩詞，保守保留階段邊界
+TWP	布雷顿森林体系	2	accept-boundary	人名與譯名接縫可能分屬兩詞，保守保留階段邊界
+TWP	并行程序	2	accept-boundary	固定語與程式術語可能分屬兩詞，保守保留階段邊界
+TWP	并行计算	2	accept-boundary	固定語與運算術語可能分屬兩詞，保守保留階段邊界
+TWP	文字处理	2	accept-boundary	文字類型與文書處理可能分屬兩詞，保守保留階段邊界
+TWP	斯克里亚宾	2	accept-boundary	人名接縫不可僅憑重疊字串跨界改寫，保守保留邊界
+TWP	斯卡拉蒂	2	accept-boundary	人名接縫不可僅憑重疊字串跨界改寫，保守保留邊界
+TWP	斯特拉文斯基	2	accept-boundary	人名接縫不可僅憑重疊字串跨界改寫，保守保留邊界
+TWP	斯蒂芬·斯皮尔伯格	2	accept-boundary	人名接縫不可僅憑重疊字串跨界改寫，保守保留邊界
+TWP	无损压缩	2	accept-boundary	成語與壓縮術語可能分屬兩詞，保守保留階段邊界
+TWP	构造函数	2	accept-boundary	一般構造與程式函數可能分屬兩詞，保守保留階段邊界
+TWP	构造器	2	accept-boundary	一般構造與程式術語可能分屬兩詞，保守保留階段邊界
+TWP	格里格	2	accept-boundary	人名接縫不可僅憑重疊字串跨界改寫，保守保留邊界
+TWP	桌面型	2	accept-boundary	桌面描述與桌上型分類可能分屬兩詞，保守保留階段邊界
+TWP	比特币	2	accept-boundary	幣名接縫會誤吃前方專名，保守保留既有階段邊界
+TWP	注册机	2	accept-boundary	域名註冊與序號產生器並非同一詞義，保守保留邊界
+TWP	注册表	2	accept-boundary	域名註冊與系統登錄檔並非同一詞義，保守保留邊界
+TWP	特拉华	2	accept-boundary	地名接縫不可僅憑重疊字串跨界改寫，保守保留邊界
+TWP	特拉华州	2	accept-boundary	地名接縫不可僅憑重疊字串跨界改寫，保守保留邊界
+TWP	状态参数	2	accept-boundary	前詞狀態與參數可能分屬兩詞，保守保留既有階段邊界
+TWP	目标代码	2	accept-boundary	一般目標與目的碼術語可能分屬兩詞，保守保留階段邊界
+TWP	联系历史	2	accept-boundary	一般聯絡歷史不必然等於通話記錄，保守保留階段邊界
+TWP	苏里南	2	accept-boundary	地名接縫不可僅憑重疊字串跨界改寫，保守保留邊界
+TWP	获得性免疫缺陷综合征	2	accept-boundary	外部否定詞可能改變疾病詞切分，保守保留既有階段邊界
+TWP	表达式	2	accept-boundary	一般表達與程式運算式可能分屬兩詞，保守保留階段邊界
+TWP	西德尼·波拉克	2	accept-boundary	人名接縫不可僅憑重疊字串跨界改寫，保守保留邊界
+TWP	詹姆斯·卡梅隆	2	accept-boundary	人名接縫不可僅憑重疊字串跨界改寫，保守保留邊界
+TWP	计算机安全	2	accept-boundary	前詞計算與電腦術語可能分屬兩詞，保守保留階段邊界
+TWP	计算机断层	2	accept-boundary	前詞計算與電腦術語可能分屬兩詞，保守保留階段邊界
+TWP	计算机科学	2	accept-boundary	前詞計算與電腦術語可能分屬兩詞，保守保留階段邊界
+TWP	调制解调器	2	accept-boundary	頻率調製與數據機術語可能分屬兩詞，保守保留階段邊界
+TWP	贝利尼	2	accept-boundary	人名接縫不可僅憑重疊字串跨界改寫，保守保留邊界
+TWP	过程式编程	2	accept-boundary	一般過程與程序式設計可能分屬兩詞，保守保留階段邊界
+TWP	退出运行	2	accept-boundary	前詞退出與執行狀態可能分屬兩詞，保守保留階段邊界
+TWP	选择文件	2	accept-boundary	一般選擇與介面選檔可能分屬兩詞，保守保留階段邊界
+TWP	通讯卡	2	accept-boundary	一般通訊卡不必然等於通話卡，保守保留既有階段邊界
+TWP	操作数	2	accept-boundary	一般操作與運算元可能分屬兩詞，保守保留階段邊界
+TWP	操作符	2	accept-boundary	一般操作與運算子可能分屬兩詞，保守保留階段邊界
+TWP	操作系统	2	accept-boundary	一般操作與作業系統可能分屬兩詞，保守保留階段邊界
+TWP	数字人文	2	accept-boundary	前詞數字與數位人文可能分屬兩詞，保守保留階段邊界
+TWP	数字印刷	2	accept-boundary	前詞數字與數位印刷可能分屬兩詞，保守保留階段邊界
+TWP	数字电子	2	accept-boundary	前詞數字與數位電子可能分屬兩詞，保守保留階段邊界
+TWP	数字电路	2	accept-boundary	前詞數字與數位電路可能分屬兩詞，保守保留階段邊界
+TWP	高速缓存	2	accept-boundary	道路高速與快取記憶體可能分屬兩詞，保守保留階段邊界
+TWP	雅纳切克	2	accept-boundary	人名接縫不可僅憑重疊字串跨界改寫，保守保留邊界
+TWP	马丁·斯科塞斯	2	accept-boundary	人名接縫不可僅憑重疊字串跨界改寫，保守保留邊界
+#
+# Mixed families: accept-boundary is a conservative default, not a final
+# judgement for every natural context. Exact reviewed cases may override it.
+TWP	中国自制率据估计约90%	2	accept-boundary	保守預設：同族語境可能不同，僅由精確審核案例覆寫為跨界套用
+TWP	任务栏	2	accept-boundary	保守預設：一般任務與介面工作列可能分詞，僅由精確案例覆寫
+TWP	任务管理器	2	accept-boundary	保守預設：一般任務與系統工具可能分詞，僅由精確案例覆寫
+TWP	任务调度	2	accept-boundary	保守預設：一般任務與技術排程可能分詞，僅由精確案例覆寫
+TWP	作业调度	2	accept-boundary	保守預設：一般作業與技術排程可能分詞，僅由精確案例覆寫
+TWP	出租车	2	accept-boundary	保守預設：汽車出租與計程車語意可能不同，僅由精確案例覆寫
+TWP	年历史	2	accept-boundary	保守預設：曆字與時間歷史可能跨界，僅由精確案例覆寫
+TWP	方法调用	2	accept-boundary	保守預設：一般方法與程式呼叫可能分詞，僅由精確案例覆寫
+TWP	方法重载	2	accept-boundary	保守預設：一般方法與程式多載可能分詞，僅由精確案例覆寫
+TWP	时钟频率	2	accept-boundary	保守預設：一般時鐘與技術時脈可能分詞，僅由精確案例覆寫
+TWP	示范项目	2	accept-boundary	保守預設：一般示範項目不必然是專案，僅由精確案例覆寫
+TWP	系统分区	2	accept-boundary	保守預設：實體系統分區不必然是磁碟分割區，僅由精確案例覆寫
+TWP	系统设置	2	accept-boundary	保守預設：實體系統設置不必然是軟體設定，僅由精確案例覆寫
+TWP	系统调用	2	accept-boundary	保守預設：一般系統語境不必然是程式呼叫，僅由精確案例覆寫
+TWP	系统进程	2	accept-boundary	保守預設：一般系統進程不必然是處理程序，僅由精確案例覆寫
+TWP	系统镜像	2	accept-boundary	保守預設：一般系統鏡像不必然是軟體映像，僅由精確案例覆寫
+TWP	计算机程序	2	accept-boundary	保守預設：前詞計算與電腦程式可能分詞，僅由精確案例覆寫
+TWP	访问权限	2	accept-boundary	保守預設：人員訪問與系統存取可能分詞，僅由精確案例覆寫
+TWP	逻辑门	2	accept-boundary	保守預設：一般邏輯與數位邏輯閘可能分詞，僅由精確案例覆寫
+TWP	金属氧化物半导体	2	accept-boundary	保守預設：複合金屬與半導體術語可能分詞，僅由精確案例覆寫
+TWP	门户网站	2	accept-boundary	保守預設：一般門戶與入口網站可能分詞，僅由精確案例覆寫
+TWP	状态栏	2	accept-boundary	保守預設：一般狀態與介面狀態列可能分詞，僅由精確案例覆寫

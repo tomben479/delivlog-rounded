@@ -20,9 +20,16 @@ from pathlib import Path
 from urllib.parse import urlsplit
 from urllib.request import urlopen
 
+from engine_report_contract import (
+    ContractError,
+    validate_engine_manifest,
+    validate_engine_results,
+)
+
 
 ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_REPORT = ROOT / "reports" / "browser-report.json"
+MANIFEST_PATH = ROOT / "tests" / "engine_cases.json"
 BROWSER_CANDIDATES = (
     "google-chrome",
     "google-chrome-stable",
@@ -370,18 +377,13 @@ def run_browser(
 
 
 def validate_report(report: dict[str, object]) -> None:
-    require(report.get("schema_version") == 1, "unsupported report schema")
-    require(report.get("engine") == "Chromium", "engine name mismatch")
-    require(report.get("status") == "passed", "Chromium shaping did not pass")
-    require(report.get("failures") == 0, "Chromium report contains failures")
-    require(
-        isinstance(report.get("tests"), int) and report["tests"] > 0,
-        "Chromium report contains no tests",
-    )
-    require(
-        report.get("negative_control_passed") is True,
-        "Chromium negative control did not pass",
-    )
+    try:
+        manifest = validate_engine_manifest(
+            json.loads(MANIFEST_PATH.read_text(encoding="utf-8"))
+        )
+        validate_engine_results("Chromium", report, manifest)
+    except (json.JSONDecodeError, ContractError) as error:
+        raise SystemExit(f"browser gate failed: {error}") from error
 
 
 def main() -> None:
@@ -412,7 +414,6 @@ def main() -> None:
         server.server_close()
         thread.join(timeout=5)
 
-    validate_report(report)
     if args.screenshot is not None:
         screenshot_path = args.screenshot.resolve()
         require(
@@ -432,6 +433,7 @@ def main() -> None:
         json.dumps(report, ensure_ascii=False, indent=2) + "\n",
         encoding="utf-8",
     )
+    validate_report(report)
     print(
         f"BROWSER PASS tests={report['tests']} "
         f"engine={report['user_agent']}"

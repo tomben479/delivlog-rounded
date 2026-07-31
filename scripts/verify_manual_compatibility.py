@@ -7,6 +7,7 @@ import argparse
 import hashlib
 import json
 import re
+import subprocess
 from pathlib import Path
 
 
@@ -66,10 +67,33 @@ def repository_file(relative_path: object, label: str) -> Path:
     require(not relative.is_absolute(), f"{label} must be repository-relative")
     require(".." not in relative.parts, f"{label} must not traverse parents")
     resolved_root = ROOT.resolve()
-    path = (resolved_root / relative).resolve()
+    unresolved = resolved_root / relative
+    cursor = resolved_root
+    for part in relative.parts:
+        cursor = cursor / part
+        require(
+            not cursor.is_symlink(),
+            f"{label} must not contain symlinks",
+        )
+    path = unresolved.resolve()
     require(path.is_relative_to(resolved_root), f"{label} escapes the repository")
     require(path.is_file(), f"missing evidence file: {value}")
     return path
+
+
+def require_tracked(path: Path, label: str) -> None:
+    relative = path.relative_to(ROOT.resolve()).as_posix()
+    completed = subprocess.run(
+        ("git", "ls-files", "--error-unmatch", "--", relative),
+        cwd=ROOT,
+        check=False,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+    )
+    require(
+        completed.returncode == 0,
+        f"{label} must be present in the reviewed Git index",
+    )
 
 
 def verify_hashed_file(
@@ -281,11 +305,16 @@ def verify(
 
     fixture = report.get("fixture")
     require(isinstance(fixture, dict), "fixture must be an object")
-    verify_hashed_file(
+    require(
+        fixture.get("file") == "tests/capcut_s2t_fixture.srt",
+        "fixture must use tests/capcut_s2t_fixture.srt",
+    )
+    fixture_path = verify_hashed_file(
         fixture.get("file"),
         fixture.get("sha256"),
         "fixture",
     )
+    require_tracked(fixture_path, "fixture")
     require_string(fixture.get("workflow"), "fixture.workflow")
 
     checks = report.get("checks")
@@ -333,7 +362,7 @@ def verify(
             isinstance(historical, bool),
             f"{evidence_id}.historical must be boolean",
         )
-        verify_hashed_file(
+        evidence_path = verify_hashed_file(
             item.get("file"),
             item.get("sha256"),
             f"evidence {evidence_id}",
@@ -344,6 +373,21 @@ def verify(
             item.get("release_candidate"),
             f"{evidence_id}.release_candidate",
         )
+        expected_evidence_root = (
+            ROOT
+            / "docs"
+            / "assets"
+            / "compatibility"
+            / evidence_release
+        ).resolve()
+        require(
+            evidence_path.is_relative_to(expected_evidence_root)
+            and evidence_path.suffix.lower()
+            in {".jpg", ".jpeg", ".png", ".webp"},
+            f"{evidence_id}.file must be a public image under "
+            "docs/assets/compatibility/<release_candidate>/",
+        )
+        require_tracked(evidence_path, f"evidence {evidence_id}")
         evidence_font_hash = item.get("font_sha256")
         require(
             isinstance(evidence_font_hash, str)

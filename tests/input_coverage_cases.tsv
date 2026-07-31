@@ -1,0 +1,7 @@
+# source	target	scope	basis	reference	rationale
+叁	參	GB2312	OpenCC plus Taiwan variant	https://dict.variants.moe.edu.tw/dictView.jsp?ID=5140&la=0	GB2312 收錄的常見大寫數字輸入；OpenCC 中間目標「叄」缺字，教育部異體字典明列「叁」為「參」之異體
+硷	鹼	GB2312	Unihan kTraditionalVariant	https://www.unicode.org/Public/17.0.0/ucd/Unihan.zip	「硷」的台灣正體目標「鹼」存在於粉圓，且化學字義唯一
+埯	垵	GB2312	Unihan kTraditionalVariant	https://www.unicode.org/Public/17.0.0/ucd/Unihan.zip	「埯」的傳統字形為「垵」，目標存在於粉圓
+吣	唚	GB2312	Unihan kTraditionalVariant	https://www.unicode.org/Public/17.0.0/ucd/Unihan.zip	Unihan kTraditionalVariant 直接列出「吣」的傳統字形「唚」
+棂	櫺	GB2312	OpenCC plus Taiwan variant	https://dict.revised.moe.edu.tw/dictView.jsp?ID=3722&la=0&powerMode=0	OpenCC 目標「欞」缺字；教育部辭典以粉圓已有的「櫺」收錄窗格字義
+飚	飆	GB2312	OpenCC plus Taiwan variant	https://dict.revised.moe.edu.tw/dictView.jsp?ID=440&la=0&powerMode=0	OpenCC 目標「飈」缺字；教育部辭典以粉圓已有的「飆」收錄相同字義

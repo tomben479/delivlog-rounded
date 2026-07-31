@@ -7,12 +7,26 @@
     "output": "sources/jf-openhuninn-2.1.ttf"
   },
   "opencc": {
-    "commit": "fd8e6bfe1a73ada14e9e654b7df27b51c49f6ba2",
+    "commit": "2904aa4dd06df17c538fbeae9f1efa14e25bb4a5",
     "repository": "https://github.com/BYVoid/OpenCC.git",
-    "version": "1.4.1.dev24+gfd8e6bfe"
+    "version": "1.4.1.dev25+g2904aa4"
   },
   "opencc_font_generator_method": {
     "commit": "16c223f7bcaf9d4a9a8e8d5c8e7519931b0c1e5b",
     "repository": "https://github.com/ayaka14732/OpenCCFontGenerator"
+  },
+  "unicode_unihan": {
+    "version": "17.0.0",
+    "url": "https://www.unicode.org/Public/17.0.0/ucd/Unihan.zip",
+    "sha256": "f7a48b2b545acfaa77b2d607ae28747404ce02baefee16396c5d2d7a8ef34b5e",
+    "output": "sources/Unihan-17.0.0.zip",
+    "data_file": "Unihan_Variants.txt",
+    "data_output": "sources/Unihan_Variants-17.0.0.txt",
+    "data_sha256": "3f23cd71872633f3350875d25bd388e83b60fa71807634c9a600ec26f38a68ab",
+    "data_size": 675169,
+    "property": "kTraditionalVariant",
+    "license": "Unicode-3.0",
+    "license_file": "LICENSES/Unicode-3.0.txt",
+    "license_sha256": "23a0378bdfca56e6ad22147bdb90f5c7fca893bf3949678c51f3dafe7183d392"
   }
 }

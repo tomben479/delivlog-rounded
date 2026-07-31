@@ -4,18 +4,22 @@
 from __future__ import annotations
 
 import argparse
+import base64
 import hashlib
 import importlib.metadata
 import json
 import os
+import platform
 import re
-import shutil
 import subprocess
 import sys
 from pathlib import Path
 
+from fontTools.ttLib import TTFont
+
 
 ROOT = Path(__file__).resolve().parent.parent
+BUILD_LOCK_PATH = ROOT / "build.lock.json"
 DEV_LOCK_PATH = ROOT / "requirements-dev.lock.txt"
 FONTBAKERY_BASELINE_PATH = ROOT / "tests" / "fontbakery-baseline.json"
 FONT_FILE = "DelivlogRoundedS2T-Regular.ttf"
@@ -35,12 +39,14 @@ STATUS_RANK = {
     "FATAL": 5,
 }
 
-# These are inherited from jf open 粉圓 2.1 and cannot be safely redesigned in
-# a mapping-only derivative. They remain visible in the report and are pinned
-# here so a new failure cannot silently enter the release.
+# These are either inherited from jf open 粉圓 2.1 or are deliberate effects of
+# the mapping-only architecture (the full GSUB rule payload increases file size,
+# while source glyphs replaced by input wrappers are no longer directly
+# reachable). They remain visible in the report and their complete finding
+# payloads are pinned so a new or changed failure cannot silently enter a
+# release.
 ALLOWED_FAILS = {
     "case_mapping",
-    "valid_glyphnames",
 }
 ALLOWED_WARNINGS = {
     "alt_caron",
@@ -63,6 +69,7 @@ REQUIRED_PASSES = {
     "whitespace_widths",
 }
 PINNED_QUALITY_TOOLS = (
+    "fonttools",
     "fontbakery",
     "opentype-sanitizer",
 )
@@ -148,27 +155,80 @@ def worst_status(check: dict[str, object]) -> str:
     )
 
 
-def find_ots() -> Path:
-    executable = shutil.which("ots-sanitize")
-    if executable:
-        return Path(executable)
-    candidates = [
-        Path(sys.prefix) / "ots" / "ots-sanitize",
-        Path(sys.prefix).parent / "ots" / "ots-sanitize",
-    ]
+def find_locked_ots() -> tuple[Path, str, dict[str, object]]:
+    """Resolve only the binary installed by the pinned Python distribution."""
     try:
         distribution = importlib.metadata.distribution(
             "opentype-sanitizer"
         )
-        candidates.append(
-            Path(distribution.locate_file("ots/ots-sanitize"))
+    except importlib.metadata.PackageNotFoundError as error:
+        raise RuntimeError(
+            "opentype-sanitizer is not installed from the release lock"
+        ) from error
+
+    candidates: list[tuple[Path, str, object]] = []
+    for relative in distribution.files or ():
+        filename = Path(str(relative)).name.lower()
+        if filename not in {"ots-sanitize", "ots-sanitize.exe"}:
+            continue
+        candidate = Path(distribution.locate_file(relative)).resolve()
+        if candidate.is_file() and (
+            os.access(candidate, os.X_OK)
+            or candidate.suffix.lower() == ".exe"
+        ):
+            candidates.append(
+                (
+                    candidate,
+                    (
+                        "opentype-sanitizer/"
+                        + Path(str(relative)).as_posix()
+                    ),
+                    relative,
+                )
+            )
+    if len(candidates) != 1:
+        raise RuntimeError(
+            "expected exactly one ots-sanitize binary in the pinned "
+            f"distribution, found {len(candidates)}"
         )
-    except importlib.metadata.PackageNotFoundError:
-        pass
-    for candidate in candidates:
-        if candidate.is_file() and os.access(candidate, os.X_OK):
-            return candidate
-    raise RuntimeError("ots-sanitize not found; install requirements-dev.txt")
+    candidate, logical_path, package_path = candidates[0]
+    record_hash = getattr(package_path, "hash", None)
+    record_size = getattr(package_path, "size", None)
+    if (
+        record_hash is None
+        or getattr(record_hash, "mode", None) != "sha256"
+        or not isinstance(getattr(record_hash, "value", None), str)
+        or not isinstance(record_size, int)
+        or isinstance(record_size, bool)
+    ):
+        raise RuntimeError(
+            "ots-sanitize has no SHA-256/size entry in wheel RECORD"
+        )
+    encoded = record_hash.value
+    padding = "=" * (-len(encoded) % 4)
+    try:
+        record_digest = base64.urlsafe_b64decode(
+            encoded + padding
+        ).hex()
+    except (ValueError, TypeError) as error:
+        raise RuntimeError(
+            "ots-sanitize wheel RECORD hash is invalid"
+        ) from error
+    actual_digest = sha256_file(candidate)
+    actual_size = candidate.stat().st_size
+    if actual_digest != record_digest or actual_size != record_size:
+        raise RuntimeError(
+            "ots-sanitize binary differs from its installed wheel RECORD"
+        )
+    return (
+        candidate,
+        logical_path,
+        {
+            "algorithm": "sha256",
+            "sha256": record_digest,
+            "size": record_size,
+        },
+    )
 
 
 def run_fontbakery(font_path: Path, report_path: Path) -> dict[str, object]:
@@ -333,9 +393,13 @@ def validate_fontbakery(
             f"{font_path.name}: FontBakery gate failed; "
             f"unexpected={unexpected}, required_passes={missing_passes}"
         )
+    with TTFont(font_path, lazy=True) as font:
+        glyph_count = len(font.getGlyphOrder())
     return {
         "font": font_path.name,
         "sha256": sha256_file(font_path),
+        "size": font_path.stat().st_size,
+        "glyph_count": glyph_count,
         "fontbakery_result": document["result"],
         "documented_inherited_fails": sorted(
             identifier
@@ -359,8 +423,27 @@ def main() -> None:
     args = parser.parse_args()
     args.report_dir.mkdir(parents=True, exist_ok=True)
 
+    build_lock = json.loads(BUILD_LOCK_PATH.read_text(encoding="utf-8"))
+    if (
+        not isinstance(build_lock, dict)
+        or build_lock.get("schema_version") != 1
+    ):
+        raise AssertionError("build.lock.json is invalid")
+    python_version = platform.python_version()
+    if python_version != build_lock.get("release_python"):
+        raise AssertionError(
+            "quality gate Python does not match build.lock.json: "
+            f"{python_version} != {build_lock.get('release_python')}"
+        )
+
     tool_versions = verify_locked_tool_versions()
-    ots = find_ots()
+    if tool_versions.get("fonttools") != (
+        build_lock.get("dependencies") or {}
+    ).get("fonttools"):
+        raise AssertionError(
+            "quality gate FontTools does not match build.lock.json"
+        )
+    ots, ots_logical_path, ots_record = find_locked_ots()
     font_path = args.font_dir / FONT_FILE
     if not font_path.exists():
         raise SystemExit(f"font missing: {font_path}")
@@ -374,8 +457,23 @@ def main() -> None:
     print("release font: OTS PASS; FontBakery policy PASS")
 
     report = {
-        "schema_version": 1,
+        "schema_version": 2,
         "status": "passed",
+        "build_lock_sha256": sha256_file(BUILD_LOCK_PATH),
+        "platform": {
+            "system": platform.system(),
+            "release": platform.release(),
+            "machine": platform.machine(),
+            "python": python_version,
+        },
+        "inputs": {
+            "build_lock": artifact_record(BUILD_LOCK_PATH),
+            "harness": artifact_record(Path(__file__).resolve()),
+            "requirements_dev_lock": artifact_record(DEV_LOCK_PATH),
+            "fontbakery_baseline": artifact_record(
+                FONTBAKERY_BASELINE_PATH
+            ),
+        },
         "policy": {
             "allowed_inherited_fails": sorted(ALLOWED_FAILS),
             "allowed_warnings": sorted(ALLOWED_WARNINGS),
@@ -393,9 +491,14 @@ def main() -> None:
             ),
         },
         "tool_versions": tool_versions,
-        "fontbakery_baseline": artifact_record(
-            FONTBAKERY_BASELINE_PATH
-        ),
+        "tool_artifacts": {
+            "ots_sanitize": {
+                "path": ots_logical_path,
+                "sha256": sha256_file(ots),
+                "size": ots.stat().st_size,
+                "wheel_record": ots_record,
+            }
+        },
         "fontbakery_report": artifact_record(fontbakery_path),
         "fonts": [result],
     }

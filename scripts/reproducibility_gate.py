@@ -16,9 +16,12 @@ import fontTools
 import uharfbuzz
 from fontTools.ttLib import TTFont
 
+from audit_stage_overlaps import PRODUCTION_POLICY_INPUTS
+from build_fonts import BUILD_RULE_INPUTS
 
 ROOT = Path(__file__).resolve().parent.parent
 LOCK_PATH = ROOT / "build.lock.json"
+PYTHON_VERSION_PATH = ROOT / ".python-version"
 REPORT_PATH = ROOT / "reports" / "reproducibility-report.json"
 BUILD_SCRIPT = ROOT / "scripts" / "build_fonts.py"
 DIST_DIR = ROOT / "dist"
@@ -30,6 +33,14 @@ def sha256(path: Path) -> str:
         for chunk in iter(lambda: source.read(1024 * 1024), b""):
             digest.update(chunk)
     return digest.hexdigest()
+
+
+def artifact(path: Path) -> dict[str, object]:
+    return {
+        "path": path.relative_to(ROOT).as_posix(),
+        "sha256": sha256(path),
+        "size": path.stat().st_size,
+    }
 
 
 def require(condition: bool, message: str) -> None:
@@ -87,6 +98,25 @@ def inspect_outputs(lock: dict[str, object]) -> dict[str, dict[str, object]]:
     return outputs
 
 
+def exact_build_inputs() -> dict[str, object]:
+    return {
+        "base_font": artifact(
+            ROOT / "sources" / "jf-openhuninn-2.1.ttf"
+        ),
+        "build_script": artifact(BUILD_SCRIPT),
+        "project": artifact(ROOT / "project.json"),
+        "sources_lock": artifact(ROOT / "sources.lock.json"),
+        "production_policy": {
+            relative_path: artifact(ROOT / relative_path)
+            for relative_path in PRODUCTION_POLICY_INPUTS
+        },
+        "rules": {
+            relative_path: artifact(ROOT / relative_path)
+            for relative_path in BUILD_RULE_INPUTS
+        },
+    }
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument(
@@ -99,7 +129,12 @@ def main() -> None:
     lock = json.loads(LOCK_PATH.read_text(encoding="utf-8"))
     require(lock.get("schema_version") == 1, "unsupported lock schema")
     fonts = locked_fonts(lock)
-    python_release = f"{sys.version_info.major}.{sys.version_info.minor}"
+    require(
+        PYTHON_VERSION_PATH.read_text(encoding="utf-8").strip()
+        == lock["release_python"],
+        ".python-version does not match build.lock.json",
+    )
+    python_release = platform.python_version()
     require(
         python_release == lock["release_python"],
         f"Python {lock['release_python']} required, got {python_release}",
@@ -128,6 +163,17 @@ def main() -> None:
             check=True,
         )
         outputs = inspect_outputs(lock)
+        build_report = json.loads(
+            (ROOT / "reports" / "build-report.json").read_text(
+                encoding="utf-8"
+            )
+        )
+        require(
+            build_report.get("schema_version") == 2
+            and build_report.get("build_inputs")
+            == exact_build_inputs(),
+            "build report input contract is stale",
+        )
         builds.append({"python_hash_seed": seed, "fonts": outputs})
         for filename, expected in fonts.items():
             actual = outputs[filename]
@@ -144,13 +190,22 @@ def main() -> None:
         )
 
     report = {
-        "schema_version": 1,
+        "schema_version": 2,
         "status": "passed",
         "build_lock_sha256": sha256(LOCK_PATH),
         "platform": platform.platform(),
         "python": platform.python_version(),
         "fonttools": fontTools.version,
         "uharfbuzz": uharfbuzz.__version__,
+        "inputs": {
+            "build_lock": artifact(LOCK_PATH),
+            "python_version": artifact(PYTHON_VERSION_PATH),
+            "project": artifact(ROOT / "project.json"),
+            "sources_lock": artifact(ROOT / "sources.lock.json"),
+            "harness": artifact(Path(__file__).resolve()),
+            "build_script": artifact(BUILD_SCRIPT),
+            "build_inputs": exact_build_inputs(),
+        },
         "builds": builds,
     }
     REPORT_PATH.parent.mkdir(parents=True, exist_ok=True)

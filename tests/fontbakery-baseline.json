@@ -25,7 +25,7 @@
     "file_size": {
       "status": "WARN",
       "log_count": 1,
-      "sha256": "5f58976c89356a4f159af3bb36041374b2667f9692bc828191a5166549c2a0eb"
+      "sha256": "9f329497f1b57d3b0b24b688b104c809f63258850b9bc63de2fac81c2cd27a86"
     },
     "ligature_carets": {
       "status": "WARN",
@@ -55,12 +55,7 @@
     "unreachable_glyphs": {
       "status": "WARN",
       "log_count": 1,
-      "sha256": "ad1cedb2e982956d3de7cd78f85dbbfe95467ebd36c6cbdc9182057a107da7ca"
-    },
-    "valid_glyphnames": {
-      "status": "FAIL",
-      "log_count": 1,
-      "sha256": "7565df30bb60a212a561f979772bb33adfe72261a23786738e98999f4e71f7a7"
+      "sha256": "796d26d3cb2111c7bd0069f2ab854862eeabad5b3015e023062d060412f75463"
     }
   }
 }

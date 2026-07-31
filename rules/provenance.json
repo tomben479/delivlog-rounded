@@ -1,13 +1,13 @@
 {
-  "opencc_commit": "fd8e6bfe1a73ada14e9e654b7df27b51c49f6ba2",
+  "opencc_commit": "2904aa4dd06df17c538fbeae9f1efa14e25bb4a5",
   "source_sha256": {
     "CJK_Compatibility_Ideographs.txt": "663cc10b7de7c7cee3ff9df1ee963977d6c26c00b23f8fe670fab481283ed4f9",
     "STCharacters.txt": "a0ca1601c70648cf48b33c3c6210ccbecc5c7eead4b4c3daf76587ba2c03582b",
     "STPhrases.txt": "3c5068770fd2357baa5fe3ac874732d4ae0f34677afbb297e22802c3801f8900",
-    "TWPhrases.txt": "2dfa121ee5d63318fbd0439dd2b49bbd54d10f9bb719753a678258f17f634ef3",
+    "TWPhrases.txt": "463e05cba1a6fec6c59a366069ccde06d17f077cddf423e9e47189a697510bb5",
     "TWVariants.txt": "1413dc4de4884753ffd93a2b50463830931c78a27ad08885df46130f70603f74",
     "TWVariantsPhrases.txt": "36df033675a2e9152927fa8419f0732a061cb4909c5060f25a5cfc9b08ffff06",
-    "STPhrases_GeneratedFromRegionalPhrases.txt": "2f930dcb336801d69565051dd267b1e8d29bcbe03b79a9cc8bdedc4b67709324"
+    "STPhrases_GeneratedFromRegionalPhrases.txt": "18fc3e611d6a7d4bad260f0812b9960e1ba9c50b1987cf0495c7660c51e36181"
   },
   "config_sha256": {
     "s2t.json": "a188392af5ca23e1d602c5a93651f1d852fccdaa24c2b29abed7a0c8ac359048",
@@ -16,7 +16,7 @@
   },
   "stage1": {
     "character_rules": 2580,
-    "phrase_rules": 49487,
+    "phrase_rules": 49530,
     "unsupported_characters": 1434,
     "unsupported_phrases": 194
   },
@@ -25,27 +25,27 @@
       "variant": "TW",
       "config": "s2tw.json",
       "fallback_character_rules": 2608,
-      "stage1_phrase_rules": 49487,
+      "stage1_phrase_rules": 49530,
       "regional_character_rules": 35,
       "regional_phrase_rules": 10,
-      "regression_phrases": 49493,
+      "regression_phrases": 49536,
       "unsupported_final_characters": 1430,
       "unsupported_final_phrases": 189,
-      "max_stage1_phrase_length": 12,
+      "max_stage1_phrase_length": 15,
       "max_regional_phrase_length": 4
     },
     {
       "variant": "TWP",
       "config": "s2twp.json",
       "fallback_character_rules": 2620,
-      "stage1_phrase_rules": 49487,
+      "stage1_phrase_rules": 49530,
       "regional_character_rules": 35,
-      "regional_phrase_rules": 773,
-      "regression_phrases": 49731,
+      "regional_phrase_rules": 811,
+      "regression_phrases": 49775,
       "unsupported_final_characters": 1422,
       "unsupported_final_phrases": 186,
-      "max_stage1_phrase_length": 12,
-      "max_regional_phrase_length": 10
+      "max_stage1_phrase_length": 15,
+      "max_regional_phrase_length": 15
     }
   ]
 }
