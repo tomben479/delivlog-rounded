@@ -16,17 +16,19 @@
 <p align="center">
   <a href="https://font.delivlog.com/"><strong>🌈 線上試打與免費下載</strong></a>
   &nbsp;·&nbsp;
-  <a href="#三步一起出發">🚀 安裝使用</a>
+  <a href="https://font.delivlog.com/jianying-subtitles-traditional-chinese/">🎬 剪映教學</a>
   &nbsp;·&nbsp;
-  <a href="#站在開源字體的肩膀上">🌱 來源與授權</a>
+  <a href="https://font.delivlog.com/install/">🚀 安裝使用</a>
+  &nbsp;·&nbsp;
+  <a href="https://font.delivlog.com/quality-and-limitations/">🔎 品質與限制</a>
 </p>
 
 ---
 
 ## 把簡體字幕，帶回台灣的語感
 
-剪映／CapCut 的自動字幕常輸出簡體字與中國用語。逐句改字很慢，也容易
-動到已經排好的時間軸。
+如果你的剪映／CapCut 版本或辨識設定輸出簡體字與中國用語，逐句改字很慢，
+也容易動到已經排好的時間軸。
 
 伴旅圓體把轉換規則放進字體裡：底層字幕與時間碼保持不動，畫面則以
 台灣使用者熟悉的方式呈現。
@@ -67,7 +69,8 @@
    `DelivlogRoundedS2T-Regular.ttf`。
 2. 完全結束剪映／CapCut，再用 macOS「字體簿」或 Windows 字型安裝介面
    安裝 TTF。
-3. 重新開啟軟體，在本機／系統字型中搜尋對應名稱：
+3. 重新開啟軟體，在本機／系統字型中搜尋對應名稱；目前剪映 10.9.0
+   的實測流程是在輸入「伴旅圓體」後按 Enter，字體才會顯示或套用：
 
 | 介面語言 | 字體名稱 |
 | --- | --- |
@@ -92,7 +95,7 @@
 <!-- release-consistency:readme-regression-coverage -->
 | 驗證 | 結果 |
 | --- | --- |
-| HarfBuzz 字形與來源 cluster 回歸 | 官方規則、484 條人工覆寫、188 組語意案例與 103 個公開競品事件均納入；**最終通過總數於鎖版後由報告填入** |
+| HarfBuzz 字形與來源 cluster 回歸 | **160,224 條全數通過**：53,408 組邏輯案例分別走 `rclt`、`liga`、`trad` 三條路徑；含 484 條人工覆寫、188 組語意案例與 103 個公開競品事件 |
 | GB2312 與常見簡體輸入覆蓋 | 精確盤點 7,445 個 GB2312 輸入；6,763 個漢字逐一走 required shaping 並拒絕空輪廓假覆蓋；6 項受審直接映射須在 `rclt`、`liga`、`trad` 共 18 條路徑全數通過。剩餘缺口逐字列帳，不宣稱 100% 輪廓覆蓋 |
 | 凍結規則 fuzz | **10,000 組通過** |
 | 指定 OpenCC commit 獨立對照 | **10,000 組通過** |

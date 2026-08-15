@@ -28,7 +28,7 @@
     {
       "id": "font-discovery",
       "status": "passed",
-      "evidence": "macOS 剪映 10.9.0 可搜尋並套用伴旅圓體；畫面同時顯示簡體來源「默认文本」經字型呈現為「預設文本」。"
+      "evidence": "macOS 剪映 10.9.0 可搜尋並套用伴旅圓體；實測在字體搜尋框輸入「伴旅圓體」後需按 Enter，字體才會顯示或套用。畫面同時顯示簡體來源「默认文本」經字型呈現為「預設文本」。"
     },
     {
       "id": "taiwan-phrase-conversion",
@@ -135,7 +135,7 @@
       "platform_ids": [
         "macos-jianying"
       ],
-      "observation": "字體欄顯示伴旅圓體，來源字串「默认文本」在預覽區呈現為「預設文本」。"
+      "observation": "字體欄顯示伴旅圓體；實測在搜尋框輸入「伴旅圓體」後需按 Enter，字體才會顯示或套用。來源字串「默认文本」在預覽區呈現為「預設文本」。"
     }
   ],
   "blockers": [
